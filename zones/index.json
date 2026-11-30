@@ -1,0 +1,57 @@
+[
+  {
+    "id": "madrid-sol",
+    "name": "Madrid",
+    "area": "Sol · Gran Vía · Callao",
+    "center": [
+      40.4185,
+      -3.7045
+    ],
+    "size": 1300,
+    "blurb": "El kilómetro cero: Gran Vía, Callao, Sol y el laberinto de los Austrias."
+  },
+  {
+    "id": "barcelona-eixample",
+    "name": "Barcelona",
+    "area": "Eixample · Passeig de Gràcia",
+    "center": [
+      41.393,
+      2.163
+    ],
+    "size": 1300,
+    "blurb": "La cuadrícula de Cerdà: manzanas achaflanadas y avenidas rectas para correr."
+  },
+  {
+    "id": "valencia-centro",
+    "name": "Valencia",
+    "area": "Ciutat Vella · Plaza del Ayuntamiento",
+    "center": [
+      39.471,
+      -0.376
+    ],
+    "size": 1300,
+    "blurb": "Del Ayuntamiento a la Catedral, entre el Mercado Central y la estación del Norte."
+  },
+  {
+    "id": "sevilla-centro",
+    "name": "Sevilla",
+    "area": "Catedral · Avenida de la Constitución · Paseo Colón",
+    "center": [
+      37.389,
+      -5.995
+    ],
+    "size": 1300,
+    "blurb": "La Giralda, el Arenal y la orilla del Guadalquivir."
+  },
+  {
+    "id": "malaga-centro",
+    "name": "Málaga",
+    "area": "Calle Larios · Alameda · Muelle Uno",
+    "center": [
+      36.7195,
+      -4.4205
+    ],
+    "size": 1300,
+    "blurb": "De la Catedral al puerto: calle Larios, la Alameda Principal y el Paseo del Parque."
+  }
+]
