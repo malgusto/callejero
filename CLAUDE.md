@@ -231,3 +231,11 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
 - Referencia anterior a las mejoras de conducción e interfaz: typecheck limpio, 29 tests, smoke sin errores en las 5 ciudades (unos 5,5-6,5 s de carga, 0,5-0,8 M triángulos y 95-210 draw calls en calidad media), capturas de menú, noche, lluvia y carrera, y `perf.mjs --vsync`: 60 fps estables sin compilar shaders en partida (física ~0,4-0,6 ms y render ~6 ms de CPU por fotograma).
 - Sin probar a mano: manejo fino de los coches, una partida completa de cada misión con armas, la persecución larga hasta escapar, zona personalizada con Overpass en vivo desde el navegador.
 - Ideas: streaming sin relevo (ver arriba), más draw-call batching (props y farolas por celdas), paradas de autobús con autobuses, prioridad a la derecha real en cruces sin semáforo, cambio de arma en mando (D-pad), persistencia de muertes en partida guardada.
+
+## Manejo y paisaje urbano · 14 de diciembre de 2026
+
+- A pie, `src/entities/locomotion.ts` limita el cambio de velocidad por paso de 1/60 s. Caminar alcanza 3,4 m/s y correr 7,2 m/s. La palanca tiene zona muerta circular de 0,15. El eje derecho de la cámara define la dirección de pantalla. La cámara de seguimiento conserva el rumbo al bajar y abre el encuadre al correr.
+- `Player` toma la velocidad de Rapier tras las colisiones para elegir animación y cadencia. `Character` conserva la fase de la zancada entre paso y carrera. Evitar aplicar amortiguación adicional sobre el controlador.
+- `Vehicle.step` ajusta la dirección del jugador según velocidad. Ambos pedales dan prioridad al freno. Tras frenar, mantener el pedal unos 0,19 s para retroceder. Desde reposo la marcha atrás es inmediata. Se conservan el manejo de la IA y la asistencia de derrape.
+- `buildCity.ts` añade árboles en aceras anchas entre farolas y reserva espacio para cruces, mobiliario y arbolado existente. `CityRenderer` varía porte y color por semilla. `materials.ts` dibuja cenefas, juntas y reflejos estilizados en el vidrio. No se descargan texturas adicionales.
+- Comprobaciones reproducibles en `tests/locomotion.test.ts` y `node scripts/handling.mjs`. Las claves tap20 y tap100 miden grados de giro tras pulsar 0,1 s y soltar 0,3 s. El sufijo none usa el control anterior y player el nuevo. Véase [informe de revisión](docs/revision-2026-12-14.md).
