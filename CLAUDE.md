@@ -239,3 +239,11 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
 - `Vehicle.step` ajusta la dirección del jugador según velocidad. Ambos pedales dan prioridad al freno. Tras frenar, mantener el pedal unos 0,19 s para retroceder. Desde reposo la marcha atrás es inmediata. Se conservan el manejo de la IA y la asistencia de derrape.
 - `buildCity.ts` añade árboles en aceras anchas entre farolas y reserva espacio para cruces, mobiliario y arbolado existente. `CityRenderer` varía porte y color por semilla. `materials.ts` dibuja cenefas, juntas y reflejos estilizados en el vidrio. No se descargan texturas adicionales.
 - Comprobaciones reproducibles en `tests/locomotion.test.ts` y `node scripts/handling.mjs`. Las claves tap20 y tap100 miden grados de giro tras pulsar 0,1 s y soltar 0,3 s. El sufijo none usa el control anterior y player el nuevo. Véase [informe de revisión](docs/revision-2026-12-14.md).
+
+## Arquitectura urbana · 14 de diciembre de 2026
+
+Se mantienen cámara, luz, huellas OSM y colisiones. Todos los añadidos son visuales. Los símbolos de comercio son decorativos y no indican servicios reales ni puntos de interacción.
+
+- En `src/map/build/buildings.ts`, `addFrontages` agrupa balcones y marquesinas con la pared. El material de `src/render/materials.ts` usa U negativa para distinguir lona (−2 a −1), balcón (−4 a −3) y tres símbolos (−6, −8 y −10 como inicio). Conservar el recorte de cámara, la orientación de las caras y la anchura de las crujías al editar estas piezas.
+- En `placeRoofProps`, los tejados pueden llevar lucernarios alineados. Las cubiertas planas admiten jardines o terrazas de 5,8 × 4,2 m. El círculo que los contiene debe quedar separado de patios, bordes y máquinas. La semilla depende del edificio. En `CityRenderer.buildRoofProps` los índices de geometrías coinciden con `RoofProp` (7 terraza, 8 jardín). Se conserva el registro de 11 números.
+- Verificación en `tests/architecture.test.ts` y `node scripts/smoke.mjs barcelona-eixample madrid-sol sevilla-centro --time=13 --drive=1`. [Comparativa y pruebas](docs/arquitectura-013.md).
