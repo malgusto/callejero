@@ -82,7 +82,7 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
 
 ## Mapa de módulos
 - `src/main.ts`: flujo menú → ciudad → carga → partida y pausa. Parámetros URL de depuración: `?zone=<id>` (arranque directo), `q`, `time`, `weather` y `zoom`. Expone `window.game`, `window.gameReady` y `window.gameError`.
-- `src/core/Input.ts`: teclado y mando (Gamepad API). `read()` devuelve controles analógicos; `consume(acción)` gestiona las pulsaciones. **Apuntado a pie:** el ratón apunta mientras se mueve sobre el lienzo (y 2,5 s después) o mientras se dispara con clic; con mando, el stick derecho apunta y el gatillo derecho dispara. `Game.resolveAim` lo convierte en `controls.aiming/aimDx/aimDz` (rayo de la cámara al plano y = 1,1 para el ratón; ejes de la cámara para el stick, con ayuda de ~11° hacia el peatón más alineado). El jugador mira al objetivo y anda de lado; `Weapons.muzzle` dispara exactamente en esa dirección. A pie el cursor es una cruz y con stick se dibuja la retícula `.hud-reticle`. En coche se sigue disparando hacia delante.
+- `src/core/Input.ts`: teclado y mando (Gamepad API). `read()` devuelve controles analógicos; `consume(acción)` gestiona las pulsaciones. **Apuntado a pie:** en reposo el ratón orienta durante el movimiento del cursor y 240 ms después o mientras se dispara con clic; con mando, el stick derecho apunta y el gatillo derecho dispara. `Game.resolveAim` lo convierte en `controls.aiming/aimDx/aimDz` (rayo de la cámara al plano y = 1,1 para el ratón; ejes de la cámara para el stick, con ayuda de ~11° hacia el peatón más alineado). El jugador mira al objetivo y anda de lado; `Weapons.muzzle` dispara exactamente en esa dirección. A pie el cursor es una cruz y con stick se dibuja la retícula `.hud-reticle`. En coche se sigue disparando hacia delante.
 - `src/core/assets.ts`: caché de GLB y texturas (`loadGLTF`, `loadTexture`, `loadHDR`).
 - `src/map/RoadGraph.ts`:
   - Carriles: `laneGeometry`, `laneOffset` y `lane()`, que devuelve un `LanePath` en caché.
@@ -234,7 +234,7 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
 
 ## Manejo y paisaje urbano · 14 de diciembre de 2026
 
-- A pie, `src/entities/locomotion.ts` limita el cambio de velocidad por paso de 1/60 s. Caminar alcanza 3,4 m/s y correr 7,2 m/s. La palanca tiene zona muerta circular de 0,15. El eje derecho de la cámara define la dirección de pantalla. La cámara de seguimiento conserva el rumbo al bajar y abre el encuadre al correr.
+- A pie, `src/entities/locomotion.ts` limita el cambio de velocidad por paso de 1/60 s. WASD o flechas para trotar a 4,45 m/s. Mantener Z para andar a 1,65 m/s y Shift para esprintar a 7,2 m/s. La palanca tiene zona muerta circular de 0,15. El eje derecho de la cámara define la dirección de pantalla. La cámara de seguimiento conserva el rumbo al bajar y mantiene la altura a pie para evitar vaivenes al arrancar.
 - `Player` toma la velocidad de Rapier tras las colisiones para elegir animación y cadencia. `Character` conserva la fase de la zancada entre paso y carrera. Evitar aplicar amortiguación adicional sobre el controlador.
 - `Vehicle.step` ajusta la dirección del jugador según velocidad. Ambos pedales dan prioridad al freno. Tras frenar, mantener el pedal unos 0,19 s para retroceder. Desde reposo la marcha atrás es inmediata. Se conservan el manejo de la IA y la asistencia de derrape.
 - `buildCity.ts` añade árboles en aceras anchas entre farolas y reserva espacio para cruces, mobiliario y arbolado existente. `CityRenderer` varía porte y color por semilla. `materials.ts` dibuja cenefas, juntas y reflejos estilizados en el vidrio. No se descargan texturas adicionales.
@@ -247,3 +247,9 @@ Se mantienen cámara, luz, huellas OSM y colisiones. Todos los añadidos son vis
 - En `src/map/build/buildings.ts`, `addFrontages` agrupa balcones y marquesinas con la pared. El material de `src/render/materials.ts` usa U negativa para distinguir lona (−2 a −1), balcón (−4 a −3) y tres símbolos (−6, −8 y −10 como inicio). Conservar el recorte de cámara, la orientación de las caras y la anchura de las crujías al editar estas piezas.
 - En `placeRoofProps`, los tejados pueden llevar lucernarios alineados. Las cubiertas planas admiten jardines o terrazas de 5,8 × 4,2 m. El círculo que los contiene debe quedar separado de patios, bordes y máquinas. La semilla depende del edificio. En `CityRenderer.buildRoofProps` los índices de geometrías coinciden con `RoofProp` (7 terraza, 8 jardín). Se conserva el registro de 11 números.
 - Verificación en `tests/architecture.test.ts` y `node scripts/smoke.mjs barcelona-eixample madrid-sol sevilla-centro --time=13 --drive=1`. [Comparativa y pruebas](docs/arquitectura-013.md).
+
+## Control a pie · 014
+
+El controlador actúa a 60 Hz. Acelera al girar y limita el cambio de velocidad sobre el vector completo. El collider circular de 0,35 m usa fricción y rebote mínimos para deslizarse junto a fachadas. Al moverse libremente, el cursor no desvía el rumbo. La pose se selecciona después de resolver contactos. Los clips laterales y de retroceso conservan la fase de la zancada.
+
+Ejecutar `node scripts/footwork.mjs` para comprobar teclado y personaje con Rapier en un mundo aislado. [Mediciones y controles](docs/control-014.md).
