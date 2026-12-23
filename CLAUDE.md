@@ -20,11 +20,16 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `npm test` | vitest (ver el aviso de la letra de unidad) |
 | `npm run build` | build estático en `dist/` (avisa del chunk de 4 MB por el WASM de Rapier; es normal) |
 | `node scripts/smoke.mjs [zona…] [--drive=N] [--time=H] [--weather=rain] [--zoom=K] [--q=low\|medium\|high] [--extraQ=k:v,…] "--script=JS"` | arranca Vite en el 5199, abre cada zona, conduce, guarda capturas en `smoke-output/` y falla si hay errores de consola. `--script` se evalúa en la página (`game` es global) y se imprime lo que devuelva; `--extraQ` añade parámetros de URL |
-| `node scripts/portada.mjs [zona] [--time=18.7] [--cam=dx,dy,dz] [--look=dx,dz] [--fov=34] [--out=…]` | regenera la portada del menú (`public/assets/portada-barcelona.jpg`): cámara oblicua respecto al punto de salida, calidad alta, sin HUD |
+| `node scripts/portada.mjs [zona] [--time=18.7] [--cam=dx,dy,dz] [--look=dx,dz] [--fov=34] [--out=…]` | regenera la portada del menú (`public/assets/portada-malaga.jpg`), en calidad alta y sin HUD. La actual, la Catedral: `malaga-centro --en=36.72015,-4.4194 --cam=-85,62,75 --look=5,-8,16 --fov=48 --time=18.3` |
 | `node scripts/props-test.mjs [zona] [--time=H] [--no-restore]` | lanza el coche contra una farola, un semáforo, un contenedor, un banco y una marquesina; prueba que a 11 km/h la farola aguanta, una explosión, el trazado de un disparo y la recomposición (28 s lejos). Capturas `smoke-output/props-*.png`; falla si algo no se rompe o hay errores de consola |
 | `node scripts/continue-test.mjs [barrio] [--speed=28] [--from=N] [--legs=N] [--headed]` | recorrido largo: un coche fantasma cruza Málaga siguiendo una ruta calculada sobre el callejero de toda la ciudad mientras las zonas se relevan; falla si no llega, si se queda parado contra el borde o si hay errores de consola. Capturas en `smoke-output/recorrido/` |
 | `npm run bake-city` | callejero de toda Málaga → `public/malaga/osm` (reanudable; `--offline` usa solo la caché) |
+| `python -I -X utf8 scripts/fetch-foto.py` | descarga la ortofoto a 0,25 m y la altura de la vegetación a `.cache` (reanudable) |
+| `python -I -X utf8 scripts/bake-foto.py [--solo=lat,lon,radio] [--ver]` | foto de cubiertas y suelo, árboles reales y `colores.json` → `public/malaga/foto` (unos 8 min la ciudad entera) |
+| `node scripts/repaso.mjs [vista…] [--out=…] [--port=5194]` | 15 capturas con las cámaras del juego en puntos reales, para comparar antes y después; con dos `--port` distintos corren dos a la vez |
 | `npm run bake-buildings` | edificios → `public/malaga/vol` (antes: `python -I -X utf8 scripts/fetch-buildings.py`) |
+| `node scripts/cabina-test.mjs [--port=5192]` | cámara dentro del coche: solo al volante, sale y entra con el jugador, conduce, modo foto y sin shaders tardíos (~40 s). Capturas en `smoke-output/cabina/` |
+| `node scripts/bake-hands.mjs [carpeta] [--ver]` | manos del conductor desde la malla base de MakeHuman (por defecto `.cache/makehuman`) → `public/assets/models/cockpit/hand.bin` |
 | `node scripts/menu-test.mjs` | recorre menú → ciudades → Sevilla → pausa y guarda capturas |
 | `node scripts/progression-test.mjs` (`npm run progression-test`) | progresión en partida real con guardado aislado: migración de guardado antiguo, taxi completo, derrape, pausa, relevo de zona (`prepareWorld` + `swapWorld`), cobro único, golpe, recarga y «Mi progreso» desde menú y pausa. Capturas e informe en `smoke-output/progression/` |
 | `node scripts/perf.mjs [zona…] [--secs=12] [--wait=3] [--vsync] [--q=…] [--time=H] [--weather=rain] [--dyn]` | conduce y mide ms por sistema y por pase de render, draw calls por categoría, picos y **shaders compilados en plena partida** (`links`/`culprits`, deben salir vacíos). Por defecto desactiva la resolución dinámica (`?dyn=0`) para medir siempre igual; `--dyn` la activa. Sin `--vsync` el render va sin límite y aparecen picos de cola de GPU que no existen jugando: para juzgar la fluidez usa `--vsync` |
@@ -145,7 +150,7 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
   - `SaveGame.ts`: localStorage `callejero.save.v1` con dinero, estadísticas, chapas, récords y ajustes. El campo opcional `lastCity` guarda el identificador y el nombre de la última ciudad predefinida cargada desde el menú. El acceso rápido inicia una partida allí desde el punto de salida. `progression` (`DriverProgress`) se normaliza al cargar (`normalizeProgress`): un guardado antiguo o dañado sale a cero sin tocar el resto.
   - `Progression.ts` (modelo puro, sin render ni reloj): XP y 8 rangos derivados de la XP, tres retos de 5 hitos (`distance`, `services`, `drift`; el hito se marca antes de pagar) y la serie de conducción (`ProgressionModel.sample`): derrape real (≥ 8 m/s, deriva lateral ≥ 2,5 m/s, `slip` ≥ 0,35 sobre asfalto, 0,35 s seguidos) y adelantamientos; multiplicador hasta ×3, tope de 5000 puntos, se cobra a los 3 s sin maniobra o a los 30 s (máximo 50 € y 100 XP). Odómetro propio con desplazamiento real del coche: descarta saltos, ruedas girando en el sitio y pasos de más de 0,2 s. Tests en `tests/progression.test.ts`.
   - `DrivingRewards.ts` (`game.driving`, sistema): alimenta el modelo con el `Vehicle` real, detecta adelantamientos ajustados (`NearMissTracker`: el otro coche pasa de delante a detrás con 0,18-1,15 m de holgura; 12 s de enfriamiento por coche), cancela la serie con golpe propio, atropello, daño, disparo, cambio o salida del coche, detención y muerte, paga con `missions.addMoney`, guarda cada 5 s y en cada premio y deja el aviso del HUD en `notice`. No avanza en pausa.
-- `src/audio/`: `AudioSystem.ts` (motor sintetizado por RPM, neumáticos, sirena de dos tonos, claxon, samples de Kenney, ambiente y lluvia) y `Radio.ts` (3 emisoras generativas).
+- `src/audio/`: `AudioSystem.ts` (mezcla, neumáticos, sirena de dos tonos, claxon, ambiente y lluvia; motores, choques y roces sintetizados: ver «Repaso gráfico y sonido · 018») y `Radio.ts` (3 emisoras generativas).
 - `src/ui/`: `HUD.ts`, `Minimap.ts` (imagen pre-renderizada a partir de la rejilla; también el mapa grande), `Screens.ts` (todas las pantallas) y `styles.css`. El acento visual es `#ff7a2a`. El HUD muestra marcha, revoluciones, velocidad y distancia en línea recta al destino. La portada usa una captura del motor guardada en `public/assets/portada-barcelona.jpg`.
 
 ## Recetas
@@ -223,7 +228,7 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
 - A pie, `src/entities/locomotion.ts` limita el cambio de velocidad por paso de 1/60 s. WASD o flechas para trotar a 4,45 m/s. Mantener Z para andar a 1,65 m/s y Shift para esprintar a 7,2 m/s. La palanca tiene zona muerta circular de 0,15. El eje derecho de la cámara define la dirección de pantalla. La cámara de seguimiento conserva el rumbo al bajar y mantiene la altura a pie para evitar vaivenes al arrancar.
 - `Player` toma la velocidad de Rapier tras las colisiones para elegir animación y cadencia. `Character` conserva la fase de la zancada entre paso y carrera. Evitar aplicar amortiguación adicional sobre el controlador.
 - `Vehicle.step` ajusta la dirección del jugador según velocidad. Ambos pedales dan prioridad al freno. Tras frenar, mantener el pedal unos 0,19 s para retroceder. Desde reposo la marcha atrás es inmediata. Se conservan el manejo de la IA y la asistencia de derrape.
-- `buildCity.ts` añade árboles en aceras anchas entre farolas y reserva espacio para cruces, mobiliario y arbolado existente. `CityRenderer` varía porte y color por semilla. `materials.ts` dibuja cenefas, juntas y reflejos estilizados en el vidrio. No se descargan texturas adicionales.
+- `buildCity.ts` añade árboles en aceras anchas entre farolas y reserva espacio para cruces, mobiliario y arbolado existente. `CityRenderer` varía porte y color por semilla. `materials.ts` dibuja juntas y reflejos estilizados en el vidrio. No se descargan texturas adicionales.
 - Comprobaciones reproducibles en `tests/locomotion.test.ts` y `node scripts/handling.mjs`. Las claves tap20 y tap100 miden grados de giro tras pulsar 0,1 s y soltar 0,3 s. El sufijo none usa el control anterior y player el nuevo. Véase [informe de revisión](docs/revision-2026-12-14.md).
 
 ## Arquitectura urbana · 14 de diciembre de 2026
@@ -246,7 +251,7 @@ Petición del usuario: rediseño, más opciones de juego y gráficos lo más rea
 
 ### Cámara y controles
 - `CameraRig.mode`: 0 cenital con norte arriba, **1 cenital que sigue al coche (por defecto, decisión del usuario, 23-12-2026)**, 2 a pie de calle. `settings.look` es la versión de los valores de fábrica (3): súbela y añade la migración en `loadSave` si cambian. C los alterna; en scripts, `game.rig.mode = 1`. En la 2 el ratón o el stick derecho giran la vista y la cámara se acerca si un edificio la tapa (`surface.heights`).
-- Todo lo que solo tenga sentido desde arriba (cenefas de acera, rayos X) o que estorbe de cerca (balizas, GPS) depende del modo: `Marker.eye` atenúa las balizas junto a la cámara y el GPS usa `uStreet`.
+- Todo lo que solo tenga sentido desde arriba (rayos X) o que estorbe de cerca (balizas, GPS) depende del modo: `Marker.eye` atenúa las balizas junto a la cámara y el GPS usa `uStreet`.
 - Teclas nuevas: T teléfono, O modo foto, Shift/N/L3 nitro en coche, clic derecho o LT apuntar a pie, R3 claxon. M acepta lo que se ofrezca.
 - **Tecla M**: cada sistema llama en cada fotograma a `game.suggest(texto, acción, prioridad)`; `Game.update` la consume justo antes del sistema de audio (sugerencia de más prioridad o, si no hay, `missions.missionKey()`). No leas `mission` en otro sitio.
 
@@ -274,7 +279,7 @@ Toda la ciudad (casco urbano, `CITY_BBOX` en `src/map/city.ts`); sin montes del 
 
 - **Barrios de salida:** `BARRIOS` en `city.ts`. «Jugar» sale del Centro (`malaga-centro`); «Elegir barrio», de cualquiera. `?zone=malaga-<barrio>` para pruebas.
 - **Datos, todo incluido en el juego (sin red de terceros en partida):** `public/malaga/osm/<bloque>.bin` (callejero) y `public/malaga/vol/<bloque>.bin` (edificios); un bloque son 4 × 4 teselas (≈ 2,2 × 2 km), JSON con gzip.
-- **Regenerar:** `npm run bake-city` (OpenStreetMap, reanudable) → `python -I -X utf8 scripts/fetch-buildings.py` (Catastro, alturas y ortofoto del IGN) → `npm run bake-buildings`.
+- **Regenerar:** `npm run bake-city` (OpenStreetMap, reanudable) → `python -I -X utf8 scripts/fetch-buildings.py` (Catastro, alturas y ortofoto del IGN) → `scripts/fetch-foto.py` → `scripts/bake-foto.py` → `npm run bake-buildings` (usa `colores.json`, así que va el último).
 - **Carga:** `osmTiles.ts` y `volumes.ts` piden los bloques de la zona; `zoneLoader.loadZone` la arma. `Continuation.ts` recorre la ciudad por relevos y avisa en el borde del mapa. No hay zonas parciales ni descargas de Overpass.
 - **Cubiertas:** teja en lo anterior a 2000, de hasta 5 plantas y al menos 150 m²; el color, de la ortofoto.
 - **Límites:** `CITY_BBOX` va de Churriana y el aeropuerto hasta pasado El Candado (lat 36,655–36,765; lon −4,56 a −4,318). Si cambia, cambia también `BBOX` en `fetch-buildings.py`. Datos actuales: 943 teselas de calles (1084 con las del mar de fuera), 78 bloques y 11,7 MB; 138 263 volúmenes, 61 bloques y 4,45 MB.
@@ -284,8 +289,51 @@ Toda la ciudad (casco urbano, `CITY_BBOX` en `src/map/city.ts`); sin montes del 
 - **GPS** (`RoadGraph.route(..., aiOnly, gps)`): la zona corta calles de sentido único; con `gps` se admite el contrasentido (coste ×8) y, si el destino solo se une fuera de la zona, la ruta llega hasta lo más cerca. No lo uses para coches de la IA.
 - **Tejados de teja** (`gableAxis` en `buildings.ts`): si la planta llena menos del 84 % de su caja orientada va a dos aguas con cumbrera recta; a cuatro aguas salían cumbreras curvas y tejas onduladas.
 - **Coleccionables y negocios:** 42 chapas globales (`CHAPAS` en `city.ts`), negocios por barrio y récords de carrera por barrio: nada depende del barrio de salida.
-- **Cámara aérea:** `CameraRig.mode` 3, en planta, norte arriba y ~240 m de encuadre. C alterna seguimiento → cenital norte → aérea → calle.
+- **Cámara aérea:** `CameraRig.mode` 3, en planta, norte arriba y ~190 m de encuadre (un 20 % más baja que antes, petición del usuario). C alterna seguimiento → cenital norte → aérea → calle → dentro del coche (a pie se salta esta última).
 - **Arboledas** (`src/map/build/groves.ts`): árboles grandes que no están en OpenStreetMap (ficus de la Alameda), como manchas [lat, lon, radio] medidas en la ortofoto. Con porte ≥ `FICUS_SCALE` no salen como palmeras. Para añadir otra, recórtala con `ortofoto.py` y añade sus círculos.
 - **Comparar con la realidad:** `python -I -X utf8 scripts/ortofoto.py <lat> <lon> <lado_m> <salida.png>` recorta la ortofoto; `edificios-shot.mjs` imprime la posición real de cada vista en planta y `--monumentos` saca cada monumento.
 - **Recorrido completo:** `node scripts/continue-test.mjs`. La ruta se calcula sobre toda la ciudad a propósito: la del juego solo conoce la zona cargada y el coche de pruebas se quedaba yendo y viniendo.
 - **Pruebas:** `tests/zone.ts` arma la zona de un barrio desde los bloques.
+
+## Repaso gráfico y sonido · 018 (23 de diciembre de 2026)
+
+Petición del usuario: repaso gráfico completo, edificios más parecidos a los reales, cámara aérea un 20 % más baja y sonido de motor y golpes más realista. Detalle y mediciones en [validación](specs/018-repaso-grafico/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### La ciudad sale de la foto aérea
+- `public/malaga/foto` (37 MB): `<i>_<j>.webp` cubiertas a 0,5 m, `s<i>_<j>.webp` suelo a 1 m (teselas de 512 m desde el centro de `CITY_BBOX`, x = este, z = sur), `a<I>_<J>.bin` árboles (9 bytes cada uno, grupos de 4 × 4 teselas) e `indice.json`. `tests/foto.test.ts` exige que índice y ficheros coincidan.
+- **Una cubierta no está en la foto encima de su huella**: se desplaza con la altura. `bake-foto.py` mide ese desplazamiento por celdas de 256 m, lo afina por edificio y deja cada tejado en su sitio. También quita bruma y sombras y mide el color de la fachada.
+- `src/map/foto.ts`: `loadFoto` carga las teselas de la zona, `uploadFoto` las sube **por partes** (un generador, para no dar tirones en el relevo) y `withTrees` añade los árboles a la zona.
+- En los shaders, `FOTO_GLSL` (`cjFoto`, `cjFotoFine`) y los uniforms `uFotoRoof`, `uFotoGround` y `uFotoXf`. De lejos manda la foto; de cerca (`cjNear`) mandan el color medio del cuerpo y el detalle dibujado, porque medio metro por píxel se ve borroso.
+- Suelo: opciones `foto: [cerca, lejos]`, `tuft` (matas) y `slabs` (losas) de `groundMaterial`. Donde la foto es tierra o hierba, el pavimento pasa a terrones y matas.
+
+### Edificios
+- Cada volumen lleva `wall` (color de fachada medido; 0 = sin medir). Ladrillo visto solo si lo medido es rojizo; bajo teja no hay muro cortina.
+- Toldos y marquesinas, casi solo en locales reales. La planta baja sin locales tiene zócalo, ventanas con reja, garajes y portal de comunidad o puerta de casa.
+- **Relieve** (`src/map/build/relief.ts`, capa `relief` de cada trozo de `layers.buildings`): terrazas de obra, barrotes o vidrio, balcones de forja, cierros acristalados, cerramientos de aluminio, toldos, máquinas de aire, cornisas y aleros con volumen. Solo es visual: no toca huellas ni colisiones. A pie de calle se dibuja a menos de `RELIEF_REACH` (100 m) y más lejos el shader pinta las mismas piezas planas; desde arriba se dibuja siempre.
+- `terraceAt` (TypeScript) y `cjTerrace` (GLSL) deben hacer **la misma cuenta**: si cambias una, cambia la otra. Ninguna prueba lo vigila.
+- Primer byte de `aFac`: `estilo + 16 · variante` (15 variantes por edificio). Para leer el estilo, `% 16`. Todos los cuerpos de un edificio comparten estilo.
+- **Reparto de estilos** (`facades.ts`): en los bloques de 1960 a 2000 manda el revoco claro; en la ortofoto solo un 15-20 % tira a rojizo. Estilos: 10, bloque revocado con terrazas; 11, señorial del XIX; 12, ladrillo visto con terrazas. `styleFromColor` corrige el estilo con el color medido.
+- `ReliefMesh` usa matrices con tipo y atributos normalizados: con `MeshBuilder`, construir la zona tardaba 1 s más.
+
+### Árboles
+- `TREE_STRIDE = 6`: x, z, radio, altura, semilla, color de copa. Con datos reales sustituyen a los inventados; el tronco se aparta como mucho 3,2 m o el árbol no se pone.
+- Mallas por celdas de 80 m con versión cercana y lejana (`userData.from/reach`) y otra (`big`) para copas grandes. Las copas y ramas entre la cámara y el jugador se aclaran.
+- Los objetos llamados `trees` no entran en el pase de normales de GTAO: sin máscara, sus tarjetas dejaban un cerco claro.
+
+### Cámara dentro del coche (petición del usuario)
+- `CameraRig.mode` 4. Solo al volante: a pie se comporta como la de calle y al subir se vuelve a la cabina. `rig.street` = modos 2 y 4; `rig.inside` = hay habitáculo. `Game.updateCockpit` lo pone y lo quita; también lo llama el modo foto, que sale de la cabina.
+- `src/vehicles/cockpit.ts`: un habitáculo por modelo, a la medida de su carrocería (`cabinOf(DESIGNS[id])`; `tests/cockpit.test.ts` comprueba los 16). Salpicadero, relojes con agujas, pantalla con hora, radio y calle, volante (deportivo o normal), asientos, puertas, techo, limpiaparabrisas y gotas en la luna.
+- **Retrovisor de verdad:** `renderMirror` dibuja la escena hacia atrás en 512 × 150 uno de cada dos fotogramas. Sin luna trasera (camiones y ambulancia, `blind`) no hay espejo central y la imagen se toma desde el espejo izquierdo.
+- **Manos:** malla de MakeHuman con los dedos cerrados sobre el aro y la muñeca ya doblada. Giran con el volante hasta unos 35°; más allá, el aro resbala. La manga va de la muñeca al codo y se recalcula en cada fotograma.
+- Materiales `cabMaterial` (plástico, cuero, piel, tela): el sol directo casi no entra y la luz viene de las lunas. Las láminas del interior llevan las dos caras: con una sola, GTAO veía las ruedas a través y manchaba el salpicadero. Lo que no deba entrar en GTAO lleva `userData.noAO`.
+- Para verlo: `repaso.mjs dentro-centro --coche=truck --giro=0.7 --teclas=KeyW,KeyD --espera=700`.
+
+### Sonido
+- `engineSynth.ts` (motores, bucles por régimen con gas y en retención) y `crashSynth.ts` (choques por capas y roces) se calculan en `synth.worker.ts`; `synthBank.ts` los guarda para la sesión. Sin grabaciones de motor: no vuelvas a añadir los WAV retirados.
+- `EngineVoice` funde bucles según las vueltas y la carga. `Vehicle.stepGearbox` simula una caja de 6 marchas (`GEARS`) que manda en el sonido y en el HUD.
+- Evento nuevo `scrape(k)`: roce contra pared u otro coche. Los deportivos petardean al soltar gas.
+
+### Trampas
+- El typecheck no ve los errores de GLSL: después de tocar un shader, pasa `repaso.mjs` y mira que diga «sin errores».
+- Cambia `customProgramCacheKey` siempre que cambies el GLSL de un material.
+- Hay ficheros con finales CRLF y otros LF: consérvalos al editar con scripts o el diff marca el fichero entero.
