@@ -1,6 +1,6 @@
 # CLAUDE.md — CALLEJERO
 
-CALLEJERO es un juego web de acción y conducción en mundo abierto, con cámara a pie de calle por defecto y vista cenital opcional (desde el 23-12-2026). Las ciudades salen de calles reales de OpenStreetMap. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
+CALLEJERO es un juego web de acción y conducción en mundo abierto, con vista cenital que sigue al coche por defecto y cámara a pie de calle opcional (tecla C). Las ciudades salen de calles reales de OpenStreetMap. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
 
 ## Decisiones del usuario (no cambiar sin preguntar)
 - **Violencia permitida (decisión del usuario, 2026-11-29, sustituye a la antigua regla «sin violencia»).** Se dispara hacia delante con una tecla (J, X o clic), a pie o desde el coche. Hay armas, sangre, muertes y explosiones, siempre en estilo cenital sencillo. Sigue habiendo infracciones de tráfico y detención; con 2 o más estrellas la policía dispara. Los peatones que no reciben daño siguen esquivando y, si los atropellas sin matarlos, se caen y se levantan.
@@ -259,7 +259,7 @@ Ejecutar `node scripts/footwork.mjs` para comprobar teclado y personaje con Rapi
 Petición del usuario: rediseño, más opciones de juego y gráficos lo más realistas posible. Detalle en [especificación](specs/015-calle-realista/spec.md) y [validación](specs/015-calle-realista/validation.md). **Lo que dice esta sección manda sobre lo anterior** cuando se contradigan (cámara, personajes, estilo por defecto, teclas).
 
 ### Cámara y controles
-- `CameraRig.mode`: 0 cenital con norte arriba, 1 cenital con rumbo, **2 a pie de calle (por defecto)**. C los alterna; en scripts, `game.rig.mode = 1`. En la 2 el ratón o el stick derecho giran la vista y la cámara se acerca si un edificio la tapa (`surface.heights`).
+- `CameraRig.mode`: 0 cenital con norte arriba, **1 cenital que sigue al coche (por defecto, decisión del usuario, 23-12-2026)**, 2 a pie de calle. `settings.look` es la versión de los valores de fábrica (3): súbela y añade la migración en `loadSave` si cambian. C los alterna; en scripts, `game.rig.mode = 1`. En la 2 el ratón o el stick derecho giran la vista y la cámara se acerca si un edificio la tapa (`surface.heights`).
 - Todo lo que solo tenga sentido desde arriba (cenefas de acera, rayos X) o que estorbe de cerca (balizas, GPS) depende del modo: `Marker.eye` atenúa las balizas junto a la cámara y el GPS usa `uStreet`.
 - Teclas nuevas: T teléfono, O modo foto, Shift/N/L3 nitro en coche, clic derecho o LT apuntar a pie, R3 claxon. M acepta lo que se ofrezca.
 - **Tecla M**: cada sistema llama en cada fotograma a `game.suggest(texto, acción, prioridad)`; `Game.update` la consume justo antes del sistema de audio (sugerencia de más prioridad o, si no hay, `missions.missionKey()`). No leas `mission` en otro sitio.
