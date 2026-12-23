@@ -7,6 +7,7 @@ Juego web de acción y conducción en mundo abierto por Málaga, con vista cenit
 ## Decisiones del usuario (no cambiar sin preguntar)
 - **Violencia permitida (decisión del usuario, 2026-11-29, sustituye a la antigua regla «sin violencia»).** Se dispara hacia delante con una tecla (J, X o clic), a pie o desde el coche. Hay armas, sangre, muertes y explosiones, siempre en estilo cenital sencillo. Sigue habiendo infracciones de tráfico y detención; con 2 o más estrellas la policía dispara. Los peatones que no reciben daño siguen esquivando y, si los atropellas sin matarlos, se caen y se levantan.
 - **Edificios como los reales y muy bien hechos (decisión del usuario, 23-12-2026).** Cada edificio se divide en sus cuerpos reales (patios, áticos, alturas distintas) y hay monumentos modelados. El detalle de fachada y de azotea se dibuja en el material. Los rótulos son inventados.
+- **Nunca subas el código fuente a GitHub (decisión del usuario, 23-12-2026).** Ni a `main`, ni a otra rama, ni a otro repositorio, aunque sea privado; tampoco lo propongas. «Sube a GitHub» significa publicar solo la web compilada (`dist/`) desde `.cache/github-pages-publish` con `git push origin HEAD:main`. No hagas nunca `git push` de `master` ni de ninguna rama local: el código se queda en el git de este ordenador.
 - Se lanza con `Jugar.bat`, que ejecuta npm install, fetch-assets y `vite --open` en el puerto 5173.
 
 ## Stack
@@ -289,7 +290,7 @@ Toda la ciudad (casco urbano, `CITY_BBOX` en `src/map/city.ts`); sin montes del 
 - **GPS** (`RoadGraph.route(..., aiOnly, gps)`): la zona corta calles de sentido único; con `gps` se admite el contrasentido (coste ×8) y, si el destino solo se une fuera de la zona, la ruta llega hasta lo más cerca. No lo uses para coches de la IA.
 - **Tejados de teja** (`gableAxis` en `buildings.ts`): si la planta llena menos del 84 % de su caja orientada va a dos aguas con cumbrera recta; a cuatro aguas salían cumbreras curvas y tejas onduladas.
 - **Coleccionables y negocios:** 42 chapas globales (`CHAPAS` en `city.ts`), negocios por barrio y récords de carrera por barrio: nada depende del barrio de salida.
-- **Cámara aérea:** `CameraRig.mode` 3, en planta, norte arriba y 134 m de encuadre (`AERIAL_SPAN`; el usuario ha pedido acercarla dos veces: no la alejes). C alterna seguimiento → cenital norte → aérea → calle → dentro del coche (a pie se salta esta última).
+- **Cámara aérea:** `CameraRig.mode` 3, en planta, norte arriba y 87 m de encuadre (`AERIAL_SPAN`; el usuario ha pedido acercarla tres veces: no la alejes). C alterna seguimiento → cenital norte → aérea → calle → dentro del coche (a pie se salta esta última).
 - **Arboledas** (`src/map/build/groves.ts`): árboles grandes que no están en OpenStreetMap (ficus de la Alameda), como manchas [lat, lon, radio] medidas en la ortofoto. Con porte ≥ `FICUS_SCALE` no salen como palmeras. Para añadir otra, recórtala con `ortofoto.py` y añade sus círculos.
 - **Comparar con la realidad:** `python -I -X utf8 scripts/ortofoto.py <lat> <lon> <lado_m> <salida.png>` recorta la ortofoto; `edificios-shot.mjs` imprime la posición real de cada vista en planta y `--monumentos` saca cada monumento.
 - **Recorrido completo:** `node scripts/continue-test.mjs`. La ruta se calcula sobre toda la ciudad a propósito: la del juego solo conoce la zona cargada y el coche de pruebas se quedaba yendo y viniendo.
@@ -338,3 +339,33 @@ Petición del usuario: repaso gráfico completo, edificios más parecidos a los 
 - El typecheck no ve los errores de GLSL: después de tocar un shader, pasa `repaso.mjs` y mira que diga «sin errores».
 - Cambia `customProgramCacheKey` siempre que cambies el GLSL de un material.
 - Hay ficheros con finales CRLF y otros LF: consérvalos al editar con scripts o el diff marca el fichero entero.
+
+## Conducción libre, HUD y gráficos · 019 (24 de diciembre de 2026)
+
+Petición del usuario: vista aérea un 35 % más cerca, modo de conducción libre, HUD y minimapa mejorados con los puntos cardinales, y repaso gráfico completo (personajes, interior, manos, edificios y monumentos). Mediciones en [validación](specs/019-triple-a/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### Juego
+- **Cámara aérea:** `AERIAL_SPAN` = 87 m (tercera vez que el usuario la acerca: no la alejes).
+- **Conducción libre** (`Game.free`, `setFree`; `?libre=1` en pruebas): sin encargos, chapas, cajas, negocios, policía, sucesos, retos, daño ni dinero. Un sistema nuevo que ponga cosas en la calle o premie debe respetar `game.free`; lo vigila `node scripts/libre-test.mjs`.
+- **HUD:** velocímetro redondo y minimapa con N, S, E y O que giran con la vista. En táctil y compacto se conserva el panel pequeño: tras tocar el HUD, pasa `mobile-test` (a 568×320 todo cabe por píxeles).
+- `?en=lat,lon` arranca en un punto exacto.
+
+### Monumentos (`src/map/build/landmarks/`)
+- `kit.ts` (piezas: cornisas, pilastras, balaustradas, cúpulas, tejados), `works.ts` (cada edificio) e `index.ts` (identificador de OSM → obra; `shape` sustituye la huella). Para añadir uno: localiza su id, escribe la obra y míralo con `edificios-shot.mjs --monumentos --solo=nombre` junto a `ortofoto.py`.
+- Acabados en `aFac.y` con estilo 8: 200 sillería, 201 mampostería, 202 vidriera, 203 ventana, 204 reja. Una cubierta con UV a cero usa su propio color, sin foto.
+- **Desplazar mucho un contorno real (`grow`, `skirt`) saca picos** en las aristas diminutas: pásalo antes por `tidy(anillo, min)`. El Palacio Episcopal tenía tejas flotando sobre la plaza del Obispo; lo detecta `triangulation.test.ts` (los vuelos de los monumentos llegan a 4 m; más es un fallo).
+
+### Personajes
+- `node scripts/bake-people.mjs .cache/mhbase .cache/mhpack` (medio minuto). `mhbase` son `3dobjs`, `rigs` y `targets/macrodetails` de `makehuman/data`; `mhpack`, el paquete CC0 descomprimido (280 MB).
+- 18 personas. Cada una lleva **atlas de color y de relieve**: arrugas y costuras de la prenda, o deducidas de la foto en piel, pelo y zapatos. `folds` toma el relieve de otra prenda con el mismo patrón y `fold` inventa arrugas donde no hay mapa.
+- `relax` acerca los brazos al cuerpo, gira las manos y cierra los dedos al pasar las animaciones.
+- Para verlas de cerca: `repaso.mjs dentro-calle --gente [--modelos=a,b,c]`.
+
+### Interior, manos y faros
+- `hand.bin`: posición, normal, UV (f32), color (u8 × 4, con la oclusión) e índices u16; 36 bytes por vértice. La piel, en `hand.webp`.
+- Las superficies del habitáculo usan `soft()` (suavizadas, a dos caras) y `stitches()` (pespuntes).
+- El haz de los faros **multiplica** el suelo en vez de sumar luz: ilumina el asfalto sin velo blanco. Se dibuja antes que los charcos de las farolas (`renderOrder`); después, los quemaba.
+
+### Suelo
+- Asfalto y mampostería de Poly Haven: `bake-asphalt.py` y después `bake-textures.mjs`. `fetch-assets.mjs` ya no descarga el asfalto.
+- `node scripts/carga.mjs` desglosa la carga de una zona.
