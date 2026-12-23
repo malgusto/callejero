@@ -1,6 +1,6 @@
 # CLAUDE.md — CALLEJERO
 
-CALLEJERO es un juego web de conducción en mundo abierto con vista cenital en 3D. Las ciudades salen de calles reales de OpenStreetMap. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
+CALLEJERO es un juego web de acción y conducción en mundo abierto, con cámara a pie de calle por defecto y vista cenital opcional (desde el 23-12-2026). Las ciudades salen de calles reales de OpenStreetMap. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
 
 ## Decisiones del usuario (no cambiar sin preguntar)
 - **Violencia permitida (decisión del usuario, 2026-11-29, sustituye a la antigua regla «sin violencia»).** Se dispara hacia delante con una tecla (J, X o clic), a pie o desde el coche. Hay armas, sangre, muertes y explosiones, siempre en estilo cenital sencillo. Sigue habiendo infracciones de tráfico y detención; con 2 o más estrellas la policía dispara. Los peatones que no reciben daño siguen esquivando y, si los atropellas sin matarlos, se caen y se levantan.
@@ -253,3 +253,31 @@ Se mantienen cámara, luz, huellas OSM y colisiones. Todos los añadidos son vis
 El controlador actúa a 60 Hz. Acelera al girar y limita el cambio de velocidad sobre el vector completo. El collider circular de 0,35 m usa fricción y rebote mínimos para deslizarse junto a fachadas. Al moverse libremente, el cursor no desvía el rumbo. La pose se selecciona después de resolver contactos. Los clips laterales y de retroceso conservan la fase de la zancada.
 
 Ejecutar `node scripts/footwork.mjs` para comprobar teclado y personaje con Rapier en un mundo aislado. [Mediciones y controles](docs/control-014.md).
+
+## Calle realista y vida criminal · 015 (23 de diciembre de 2026)
+
+Petición del usuario: rediseño, más opciones de juego y gráficos lo más realistas posible. Detalle en [especificación](specs/015-calle-realista/spec.md) y [validación](specs/015-calle-realista/validation.md). **Lo que dice esta sección manda sobre lo anterior** cuando se contradigan (cámara, personajes, estilo por defecto, teclas).
+
+### Cámara y controles
+- `CameraRig.mode`: 0 cenital con norte arriba, 1 cenital con rumbo, **2 a pie de calle (por defecto)**. C los alterna; en scripts, `game.rig.mode = 1`. En la 2 el ratón o el stick derecho giran la vista y la cámara se acerca si un edificio la tapa (`surface.heights`).
+- Todo lo que solo tenga sentido desde arriba (cenefas de acera, rayos X) o que estorbe de cerca (balizas, GPS) depende del modo: `Marker.eye` atenúa las balizas junto a la cámara y el GPS usa `uStreet`.
+- Teclas nuevas: T teléfono, O modo foto, Shift/N/L3 nitro en coche, clic derecho o LT apuntar a pie, R3 claxon. M acepta lo que se ofrezca.
+- **Tecla M**: cada sistema llama en cada fotograma a `game.suggest(texto, acción, prioridad)`; `Game.update` la consume justo antes del sistema de audio (sugerencia de más prioridad o, si no hay, `missions.missionKey()`). No leas `mission` en otro sitio.
+
+### Módulos
+- `src/render/Sky.ts` (cielo), `src/render/signs.ts` (rótulos inventados), `src/vehicles/bodywork.ts` (carrocerías), `src/entities/guns.ts` (armas en la mano).
+- `src/entities/Character.ts`: personas de `public/assets/models/humans/` (MakeHuman CC0, tres niveles de detalle, un material, esqueleto común y `motions.glb`). Se regeneran con `scripts/bake-people.mjs`. Conservan los nombres `character-…` de los modelos anteriores.
+- `src/gameplay/EmpireModel.ts` (puro, con pruebas) y `Empire.ts` (`game.empire`): mejoras, coches en propiedad, negocios y nitro. Se guarda en `save.empire`, normalizado con `normalizeEmpire`.
+- `src/gameplay/Jobs.ts`: atraco, golpe, ladrón, persecución, duelo y banda; todos implementan `Mission` y arrancan con `missions.begin()`.
+- `src/gameplay/StreetEvents.ts` (`game.events`): ofertas al azar; `start(kind)` fuerza una. `src/gameplay/Enemies.ts` (`game.enemies`): PNJ armados.
+- `src/ui/Phone.ts`: `<dialog>` nativo con `showModal()`; pausa la partida. `src/ui/PhotoMode.ts`: cámara libre.
+- Eventos nuevos: `hit` (el jugador acierta), `playerHurt`, `offer` y `businessBought`.
+
+### Trampas
+- `optimizeDeps.include` de `vite.config.ts` debe llevar **toda** dependencia importada en `src/`. Si falta una, Vite la descubre a mitad de carga y recarga la página, y con dos servidores a la vez se estropean la caché («Failed to fetch dynamically imported module»).
+- Las piezas de doble cara (toldos, balcones) duplican vértices con la normal invertida (`underside()` en `buildings.ts`): compartir vértices rompe la luz y `architecture.test.ts`.
+- Editar código mientras corren pruebas de navegador las recarga (HMR).
+- Cada servidor con `--port` usa su propia caché (`node_modules/.vite/puerto-N`), así las pruebas de navegador pueden correr a la vez si no comparten puerto (5199: smoke, props y continue; 5198: menú y perf; 5197: móvil, portada y cpuprof).
+- El botón táctil de misión llama directamente a `missions.missionKey()`; el aviso de la calle es el que acepta las ofertas.
+- `portada.mjs`: `--cam=derecha,altura,delante` y `--look=derecha,delante`, en metros respecto al coche.
+- Rendimiento en gráfica integrada: media 17-18 ms con resolución dinámica, 26 ms en Málaga a resolución fija. Lo que manda es la GPU; en la vista de calle, mira primero el coste de `wallMaterial` y del suelo.
