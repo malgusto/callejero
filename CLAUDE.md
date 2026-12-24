@@ -369,3 +369,29 @@ Petición del usuario: vista aérea un 35 % más cerca, modo de conducción libr
 ### Suelo
 - Asfalto y mampostería de Poly Haven: `bake-asphalt.py` y después `bake-textures.mjs`. `fetch-assets.mjs` ya no descarga el asfalto.
 - `node scripts/carga.mjs` desglosa la carga de una zona.
+
+## Mapa, calles e iglesias reales · 020 (24 de diciembre de 2026)
+
+Petición del usuario: mapa completo con la M, calles y aceras como las reales, iglesias en su sitio, nombre de la calle arriba a la izquierda, sin choques con nada invisible y sin farolas que aparezcan o desaparezcan. Mediciones en [validación](specs/020-calles-reales/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### Mapa y controles
+- **M (o Tab) abre el mapa de toda la ciudad** (`src/ui/CityMap.ts`, `<dialog>` nativo; datos en `src/map/plano.ts`, `mapa.bin` y `plano.webp`): dónde estás, buscador, foto aérea y ruta GPS a cualquier punto. **V acepta lo que se ofrezca** (`missionKey`; antes era M).
+- Nombre de la calle: arriba a la izquierda, 26 px.
+
+### Calles y aceras
+- `public/malaga/calles` (bordillos municipales, ejes recentrados y anchura por arista) → `src/map/calzada.ts`; `public/malaga/acera` (zonas verdes y mobiliario) → `src/map/build/acera.ts`. Regenerar: `fetch-municipal.py` → `ejes.mjs` → `bake-calzada.py` y `bake-acera.py` (con `.cache/venv`: shapely, scipy y opencv).
+- `src/map/section.ts` reparte carriles y aparcamiento; lo usan `RoadGraph` y las marcas: los coches van por lo pintado. Con aparcamiento a un solo lado el haz de carriles va desplazado del eje.
+- **Piezas menudas** (`SmallKind` en `props.ts`, modelos en `render/streetKit.ts`): papeleras, bolardos, terrazas, señales, motos, buzones… Salen despedidas (`Mode.Flying`). En `furniture` el tipo lleva el tono en la parte decimal: usa `Math.floor`. Las motos son las únicas que van en calzada.
+- **Pavimento** (`PAVE_GLSL` en `materials.ts`): baldosa, losa, terrazo, adoquín o piedra, alineados con el bordillo o la fachada más cercanos (`build/pave.ts`, celdas de 2 m). `pads`: baldosas de botones en los pasos de cebra.
+
+### Iglesias
+- `landmarks/temples.ts` modela todo `building=church|chapel` de OSM: ermita, antigua o parroquia moderna, según época del Catastro y tamaño. Las conocidas llevan sus rasgos en `KNOWN`; las de `LANDMARKS` mandan. La fachada da a la calle más cercana.
+
+### Que nada aparezca ni desaparezca
+- A pie de calle cada pieza crece o se funde según su distancia (`growWithDistance`, `cjDither`), nunca un sector entero. Un tipo de malla nuevo necesita su alcance en `groupInstances`.
+- Lo que se reparte por la calle usa `along()` y `wayHash()`, contando desde el inicio de la vía de OSM: así dos zonas vecinas ponen lo mismo. Lo vigila `tests/relevo.test.ts`.
+- `tests/fantasmas.test.ts`: ningún colisionador sin nada que se vea.
+
+### Trampas
+- `server.watch.ignored` excluye `.cache`: vigilar sus miles de ficheros retrasaba el arranque de Vite y las pruebas caducaban a los 30 s.
+- Las pruebas de navegador, de dos en dos como mucho: con tres, el equipo va tan lento que se pierden pulsaciones (cabina-test).
