@@ -29,6 +29,8 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `python -I -X utf8 scripts/bake-foto.py [--solo=lat,lon,radio] [--ver]` | foto de cubiertas y suelo, árboles reales y `colores.json` → `public/malaga/foto` (unos 8 min la ciudad entera) |
 | `node scripts/repaso.mjs [vista…] [--out=…] [--port=5194]` | 15 capturas con las cámaras del juego en puntos reales, para comparar antes y después; con dos `--port` distintos corren dos a la vez |
 | `npm run bake-buildings` | edificios → `public/malaga/vol` (antes: `python -I -X utf8 scripts/fetch-buildings.py`) |
+| `python -I -X utf8 scripts/fetch-relieve.py` → `node scripts/ejes.mjs` → `.cache/venv/Scripts/python -I -X utf8 scripts/bake-relieve.py` → `node scripts/bake-lejos.mjs` | relieve, montes y ciudad lejana → `public/malaga/relieve` (el último, también después de `bake-buildings`) |
+| `node scripts/panorama.mjs [vista…] [--en=lat,lon,altura,rumbo,incl,hora]` | 9 vistas lejanas (montes, mar, noche, lluvia); capturas en `smoke-output/panorama` |
 | `node scripts/cabina-test.mjs [--port=5192]` | cámara dentro del coche: solo al volante, sale y entra con el jugador, conduce, modo foto y sin shaders tardíos (~40 s). Capturas en `smoke-output/cabina/` |
 | `node scripts/bake-hands.mjs [carpeta] [--ver]` | manos del conductor desde la malla base de MakeHuman (por defecto `.cache/makehuman`) → `public/assets/models/cockpit/hand.bin` |
 | `node scripts/menu-test.mjs` | recorre menú → ciudades → Sevilla → pausa y guarda capturas |
@@ -426,3 +428,19 @@ Primer bloque del salto visual (plan por bloques, con una parada tras cada uno: 
 - **Árboles:** `vegetation.ts` por especie (`Species`), atlas `textures/foliage.webp` de 4 × 2 celdas (`scripts/bake-foliage.py` con `.cache/venv`). La especie la decide `CityRenderer.speciesOf` y depende solo de la posición.
 - **Comparar:** `repaso.mjs` tiene 28 vistas; `--donde` imprime la posición del coche. `perf.mjs` varía ±2 ms en el Centro: para comparar, alterna las dos versiones varias veces.
 - **Calzada:** `tesela()` de `bake-calzada.py` devuelve también el margen; si se recorta a la tesela, vuelven los picos cada 512 m.
+
+## Cuestas y montes · 023 (24 de diciembre de 2026)
+
+Segundo bloque del salto visual; quedan pendientes del visto bueno personas, coches, monumentos y repaso final. Mediciones en [validación](specs/023-cuestas-y-montes/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- **Todo el juego sigue pensando en llano:** física, IA, efectos y cámaras usan alturas sobre el suelo de cada sitio. El relieve se suma al dibujar: `y dibujada = y llana + cota(x, z) − terrain.level` (cota bajo el jugador, suavizada). En la CPU: `terrain.y(x, z)`, `terrain.at` y `terrain.slope` (`src/render/terrain.ts`).
+- `terrain.ts` cambia trozos de shader comunes de Three, así que vale para cualquier material. Se importa antes de compilar nada. Malla suelta: cada vértice sigue el terreno. Atributo `aLift` (cota + 1000): sube en bloque, los edificios. Instanciada: sube en bloque la cota de su origen; con `follow(mat)` sigue el terreno (marcas, manchas, sombras de contacto). `CJ_ABS`: alturas absolutas (montes, mar). `CJ_PLANO`: no se toca.
+- **Rejilla única de 8 m** en dos triángulos por celda, con la diagonal de (0, 0) a (1, 1): la misma cuenta está en `cotaEn`, `cjTerr` (GLSL), `drape` y `bake-relieve.py`. Si cambias una, cambia todas. Lo vigila `tests/relieve.test.ts`.
+- `src/map/build/drape.ts` parte cada capa del suelo por la rejilla. **Una capa nueva del suelo tiene que pasar por `plegar()`** en `buildCity.ts` o atravesará las cuestas. La capa que cierra rendijas bajo la acera va con media rejilla y siempre por debajo.
+- Edificios: `cotas()` da la cota de cada bloque; si el desnivel pasa de `ESCALON` la planta baja baja crujía a crujía, con zócalo.
+- `src/render/montes.ts`: anillo cercano por zona, cajas del resto de la ciudad, montes a 128, 256 y 512 m, y mar. Solo a pie de calle o en modo foto. Comparten bruma con el mar de la zona (`shared.uCielo`, `uAire`).
+- Coches: `Vehicle.settle()` los inclina; `SLOPE_PULL` es el empuje de la cuesta (menor en la IA). Parado y sin gas no rueda.
+- **Orden de dibujo** (`CityRenderer.ORDEN`): fachadas de cerca a lejos, luego la calzada, luego la acera, luego lo lejano y al final el cielo. Pintar el suelo antes que los edificios costaba 3 ms en el Centro.
+- **Medir rendimiento:** compara siempre con una copia de la versión anterior y alterna las dos. Ni los triángulos ni las llamadas de dibujo explicaban el coste; lo aclararon las consultas de tiempo de GPU (`EXT_disjoint_timer_query_webgl2`) por malla.
+- **Trampa:** `Frustum.intersectsObject` está cambiado para subir la esfera al terreno; lo que no cuelga de nada (los rectángulos del postproceso) no se toca, o la pantalla sale negra.
+- Límites: los pasos elevados cruzan a ras de suelo.
