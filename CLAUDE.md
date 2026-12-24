@@ -395,3 +395,34 @@ Petición del usuario: mapa completo con la M, calles y aceras como las reales, 
 ### Trampas
 - `server.watch.ignored` excluye `.cache`: vigilar sus miles de ficheros retrasaba el arranque de Vite y las pruebas caducaban a los 30 s.
 - Las pruebas de navegador, de dos en dos como mucho: con tres, el equipo va tan lento que se pierden pulsaciones (cabina-test).
+
+## Ciudad viva · 021 (24 de diciembre de 2026)
+
+Petición del usuario: que conductores y peatones vayan por donde deben, mejores golpes, fuentes y lugares identificables y más gráficos. Mediciones en [validación](specs/021-ciudad-viva/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### Conductores y peatones
+- `src/ai/path.ts`: cada conductor sigue un `Leg` (carril más arco del cruce) pegado al asfalto (`keepOnRoad`), con velocidad limitada por la curvatura. `junctions.ts`: preferencia en los cruces, con paciencia para no bloquearse. `src/map/signals.ts`: los cruces a menos de 17 m comparten reloj y ejes; lo usan el semáforo dibujado y `TrafficLights`.
+- `src/ai/walkGraph.ts`: red peatonal (aceras, esquinas, pasos con y sin semáforo). Los pasos del dibujo salen de `CityData.crossings`.
+- `node scripts/ia-test.mjs [--secs=240] [--donde]` simula sin dibujar y mide salidas de la calzada, choques, mobiliario roto, atascos y peatones en la calzada. Pásalo después de tocar `src/ai`, las calles o el mobiliario.
+
+### Lugares reconocibles
+- `public/malaga/hitos.json` (`node scripts/fetch-hitos.mjs`): fuentes, estatuas, esculturas, bustos, obeliscos, monumentos, relojes y quioscos de OpenStreetMap. Modelos en `build/landmarks/hitos.ts`; `buildCity` les busca sitio antes que al resto del mobiliario y les pone colisión. El agua de los surtidores es `CityData.jets` → `Effects.fountains`.
+- El vaso de una fuente viene en OSM como lámina de agua: `fountainPool` lo descarta, o quedaba un pozo de 1,1 m sin fuente.
+- `node scripts/hitos-shot.mjs <nombre…>` saca capturas de cada uno (puerto 5195).
+- **Trampa:** `sweep` descarta aristas de menos de 5 cm; un torneado de radio pequeño se queda sin cara (así salían las estatuas sin cabeza). `lathe` parte de un anillo de 0,5 m. Brazos y piernas: `tube` de `kit.ts`.
+
+### Sonido y fachadas
+- Bordillos, postes, contenedores y madera: `renderCurb` y `renderProp` en `crashSynth.ts`.
+- `relief.ts`: macetas con geranios, bajantes y faroles. Nada del relieve puede bajar de 1,9 m (`architecture.test.ts`).
+
+## Luz, sombras y suelo · 022 (24 de diciembre de 2026)
+
+Primer bloque del salto visual (plan por bloques, con una parada tras cada uno: cuestas y montes, personas, coches, monumentos y repaso final quedan pendientes del visto bueno). Detalle en [validación](specs/022-luz-sombras-suelo/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- **Luz de calle:** `build/skyField.ts` → `surface.sky` y `surface.canopy`. En los materiales, `addCloudShadow(m)` aplica cielo visible, rebote, sombra lejana y nubes; `addCloudShadow(m, false)` en azoteas. **Todo material nuevo que se vea en la calle debe pasar por él** o saldrá más claro que lo de al lado.
+- **Reflejos:** `cjReflect(p, r)` marcha sobre el mapa de alturas (coches y charcos).
+- **Tono:** AgX copiado en el pase de gradación de `Renderer.ts` (la exposición llega en `uExposure`); las constantes de sol, ambiente y exposición están juntas al principio de `Environment.ts`.
+- **Sombras a pie de calle:** caja de 40 m adelantada (`env.shadowLead`); más allá, `cc_far`.
+- **Árboles:** `vegetation.ts` por especie (`Species`), atlas `textures/foliage.webp` de 4 × 2 celdas (`scripts/bake-foliage.py` con `.cache/venv`). La especie la decide `CityRenderer.speciesOf` y depende solo de la posición.
+- **Comparar:** `repaso.mjs` tiene 28 vistas; `--donde` imprime la posición del coche. `perf.mjs` varía ±2 ms en el Centro: para comparar, alterna las dos versiones varias veces.
+- **Calzada:** `tesela()` de `bake-calzada.py` devuelve también el margen; si se recorta a la tesela, vuelven los picos cada 512 m.
