@@ -33,7 +33,7 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `node scripts/panorama.mjs [vista…] [--en=lat,lon,altura,rumbo,incl,hora]` | 9 vistas lejanas (montes, mar, noche, lluvia); capturas en `smoke-output/panorama` |
 | `node scripts/puentes-test.mjs [--en=lat,lon]` | cruza con un coche de la IA los puentes de una zona y saca 4 vistas de cada una; falla si salta de altura, choca o se sale |
 | `node scripts/cabina-test.mjs [--port=5192]` | cámara dentro del coche: solo al volante, sale y entra con el jugador, conduce, modo foto y sin shaders tardíos (~40 s). Capturas en `smoke-output/cabina/` |
-| `node scripts/bake-motions.mjs` | animaciones de las personas (100STYLE y Quaternius, en `~/.cache/malaga-road`) → `humans/motions.glb` |
+| `node scripts/bake-motions.mjs` | animaciones de las personas (100STYLE y Quaternius, en `C:/Users/alfbu/.cache/malaga-road`) → `humans/motions.glb` |
 | `node scripts/gente-shot.mjs`, `node scripts/gente-calle.mjs [terraza\|peatones\|subir\|caida]` | hojas de contactos de personas y animaciones; escenas en la calle |
 | `node scripts/footwork.mjs` | respuesta del control a pie y cuánto patinan los pies (límite, 3 cm) |
 | `node scripts/bake-hands.mjs [carpeta] [--ver]` | manos del conductor desde la malla base de MakeHuman (por defecto `.cache/makehuman`) → `public/assets/models/cockpit/hand.bin` |
@@ -335,6 +335,10 @@ Petición del usuario: repaso gráfico completo, edificios más parecidos a los 
 - **Manos:** malla de MakeHuman con los dedos cerrados sobre el aro y la muñeca ya doblada. Giran con el volante hasta unos 23° (más, y el brazo tapa los relojes); más allá, el aro resbala. La manga va de la muñeca al codo y se recalcula en cada fotograma.
 - Materiales `cabMaterial` (plástico, cuero, piel, tela): el sol directo casi no entra y la luz viene de las lunas. Las láminas del interior llevan las dos caras: con una sola, GTAO veía las ruedas a través y manchaba el salpicadero. Lo que no deba entrar en GTAO lleva `userData.noAO`.
 - Para verlo: `repaso.mjs dentro-centro --coche=truck --giro=0.7 --teclas=KeyW,KeyD --espera=700`.
+- **Acabado (bloque de cabina, sin cambios de shader ni materiales nuevos):** los montantes van forrados de tela oscura (`PILLAR`, 3 cm en vez de 4,5 cm claros, que tapaban la calle de cerca); la palanca de cambios tiene vástago cromado, fuelle de goma y bola de cuero con aro metálico (`lev` en `shellGeometry`). `cabina-test` sin fallos y ningún shader en partida. Segunda ronda: salpicadero en una sola superficie curva (sin franjas de color), junta de goma negra alrededor de la luna, carcasa de retrovisor exterior en el sedán (`housing`) y cinturón del conductor. Pendiente: pedalier, parasoles con bisel, rejillas cromadas, manos y mangas (siguen como estaban) y grano de material.
+- **Retrovisores exteriores:** la carcasa de la cabina tiene que envolver entero el espejo de la carrocería (`bodywork.ts`), o asoma un aro de pintura; el cristal va por delante de su cara.
+- **Sombra de contacto:** `occlude()` oscurece los colores por vértice de los bajos y del techo del habitáculo.
+- **Manos:** se probó un modelo procedural y se descartó: se veían de plástico frente a las de MakeHuman con piel de foto.
 
 ### Sonido
 - `engineSynth.ts` (motores, bucles por régimen con gas y en retención) y `crashSynth.ts` (choques por capas y roces) se calculan en `synth.worker.ts`; `synthBank.ts` los guarda para la sesión. Sin grabaciones de motor: no vuelvas a añadir los WAV retirados.
@@ -508,3 +512,21 @@ Cierra el salto visual. Lo que queda por mirar está en [docs/continuar.md](docs
 - Placas: `build/placas.ts` elige la fachada y `render/placas.ts` dibuja el atlas. Navidad en Larios: `render/navidad.ts` (fecha del ordenador; `?navidad=1|0`).
 - Rótulos (`signs.ts`): 4 series de 16 gremios en el mismo orden; índice = gremio + 16 · serie. Los índices de `facades.ts` son el gremio.
 - Árboles: `limb()` hace troncos y ramas de una pieza (dos cilindros seguidos dejan grieta). Por encima de 26 m de cota mandan los pinos (`speciesOf`).
+
+## Sitios característicos, museos y carga de zonas · 029 (25 de diciembre de 2026)
+
+Detalle y mediciones en [validación](specs/029-sitios-y-museos/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### Sitios (`src/map/build/plazas/`)
+- Cada sitio es un `Sitio` (nombre, lat, lon, radio, `construye`) registrado en `plazas/index.ts`: Merced, Marina, Constitución, Larios, Teatro Romano y Alcazabilla, Puerta Oscura, Pedro Luis Alonso, Palmeral, Malagueta, Pedregalejo, Huelin, Parque del Oeste, Jardines de Picasso, Baños del Carmen, El Palo, Centre Pompidou y Palacio de Ferias.
+- `obra.ts` es la caja de herramientas: tarimas, escalinatas, muretes, alcorques, bancos, farolas, estanques y edificios propios. Coordenadas en metros desde el punto del sitio, las mismas que imprime `node scripts/datos.mjs <lat> <lon> <radio>`.
+- Un sitio solo se levanta si cabe entero en la zona. `sustituye` quita volúmenes del Catastro y `peatonal` paseos que el plano municipal da por calzada.
+- Los desniveles que no están en el relieve son **tarimas** (`src/map/tarimas.ts`): suben a jugador, coches y gente.
+- El cubo del Pompidou: medidas en `src/map/cubo.ts`, obra en `landmarks/cubo.ts` y vidrios en `render/cubo.ts`. Los demás museos, en `landmarks/obras-museos.ts`.
+- Pruebas: `tests/plazas.test.ts` y `node scripts/plazas-test.mjs`.
+
+### Carga de zonas y puentes
+- `withVolumes` y `withTrees` devuelven **copias** de la zona; `withRelieve`, `withPuentes` y `withModelos` escriben en la original. `loadZone` las junta al final: sin eso, una zona podía salir llana o sin puentes según qué fichero llegase antes. Si añades una carga, mira cuál de las dos cosas hace.
+- Una calle puede pasar por su propio puente (un lazo). Las piezas alargadas de un tablero (`zanja`) solo valen para los puntos que están sobre ellas (`enPieza` en `puentes.ts`), no para todo su contorno: las marcas de abajo aparecían pintadas arriba.
+- `prolonga` (`puentes.py`) no corta hacia atrás: doblaba tres tableros y dejaba un hoyo en el acceso Este.
+- `scripts/turno.mjs`: como mucho dos pruebas de navegador a la vez.
