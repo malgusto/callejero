@@ -49,3 +49,10 @@ rápido.
 - Ambulancias y bomberos, con sanitarios y bomberos de uniforme.
 - La gente va mejor por las aceras y los coches ya no retroceden solos.
 - Helicóptero con nuevo modelo y vuelo más natural: se inclina para avanzar, frena levantando el morro y llega volando.
+
+## Edificios característicos y sonido
+
+- Colegios, mercados, hospitales, bibliotecas, templos y demás equipamientos de toda Málaga, con rótulo y portada propios; carteles donde no hay edificio.
+- Tabacalera, Gran Hotel Miramar, Rectorado, palacio de Nadales, acueductos, torres y otras piezas.
+- Terminales del aeropuerto, estación María Zambrano, Larios Centro y Hospital Civil reconocibles.
+- Sonidos nuevos: helicóptero, disparos, explosiones, claxon, sirena, cambios de marcha y choques.

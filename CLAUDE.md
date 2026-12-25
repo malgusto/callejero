@@ -573,3 +573,18 @@ Detalle en [validación](specs/032-calle-viva-y-helicoptero/validation.md). **Ma
 - Se dibuja a `ALTO + cota`: sin eso, el terreno dobla el fuselaje.
 - **Trampa:** si los rótulos salen en espejo, las caras están del revés y se ve el lado contrario por dentro.
 - Pruebas: `heli-test.mjs` (5190) y `heli-shot.mjs [--policia]` (modelo de cerca, 5185).
+
+## Equipamientos y sitios singulares · 033 (25 de diciembre de 2026)
+
+Detalle en [validación](specs/033-equipamientos-y-singulares/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `build/equipamientos.ts`: todo colegio, hospital, mercado, biblioteca, templo, etc. de OSM (contorno o punto) marca sus volúmenes del Catastro: fachada sin balcones ni tiendas y, en el cuerpo principal, portada y rótulo (`build/rotulos.ts`, `render/rotulos.ts`). Un tipo nuevo va en `tipoDe`, `fachadaDe`, `portada` y `NOMBRE`. Tras tocarlo, `node scripts/equipamientos-audit.mjs --ver` (sin navegador) dice qué se queda sin tratamiento. La comprobación completa, sobre la ciudad construida y con fuentes y piezas singulares, es `node scripts/repaso-completo.mjs` (unos 6 min). Estaciones, terminales y centros comerciales llevan portada ancha y rótulo grande (`grande` en `portada`); los singulares, además, coronación propia (`remate`). Lo que tiene nombre pero no edificio lleva cartel de pie (`carteles`).
+- `landmarks/singulares.ts` + `public/malaga/singulares.json` (`node scripts/fetch-singulares.mjs`): acueductos, torres, cruces, silos, norias, chimeneas, aviones.
+- `landmarks/obras-grandes.ts`: Tabacalera, Miramar, Rectorado, Nadales. Una obra sobre una huella de OSM sustituye a los volúmenes: pasa `suelo-test.mjs`, que puede pisar una calle.
+- Piezas nuevas en cuesta: solo se suben en bloque los vértices con y > 0,06; la base sigue el terreno (`relieve.test.ts`).
+- `node scripts/lugares-shot.mjs --lista=fichero.json` saca una captura delante de cada sitio.
+
+## Sonidos de efectos · 034 (25 de diciembre de 2026)
+
+- `audio/fxSynth.ts` (puro, se calcula en `synth.worker.ts`): rotor y turbina del helicóptero (bucles), disparos por arma, explosiones, claxon, cambio de marcha, petardeo y válvula del turbo. Un efecto nuevo va ahí, en el worker y en `tests/audio.test.ts`. Si aún no ha llegado, suena el anterior.
+- La policía lleva sirena de aullido; ambulancia y bomberos, dos tonos. Los choques fuertes tienen segundo contacto y tapacubos girando.
