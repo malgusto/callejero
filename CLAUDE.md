@@ -21,7 +21,7 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `npm test` | vitest (ver el aviso de la letra de unidad) |
 | `npm run build` | build estático en `dist/` (avisa del chunk de 4 MB por el WASM de Rapier; es normal) |
 | `node scripts/smoke.mjs [zona…] [--drive=N] [--time=H] [--weather=rain] [--zoom=K] [--q=low\|medium\|high] [--extraQ=k:v,…] "--script=JS"` | arranca Vite en el 5199, abre cada zona, conduce, guarda capturas en `smoke-output/` y falla si hay errores de consola. `--script` se evalúa en la página (`game` es global) y se imprime lo que devuelva; `--extraQ` añade parámetros de URL |
-| `node scripts/portada.mjs [zona] [--time=18.7] [--cam=dx,dy,dz] [--look=dx,dz] [--fov=34] [--out=…]` | regenera la portada del menú (`public/assets/portada-malaga.jpg`), en calidad alta y sin HUD. La actual, la Catedral: `malaga-centro --en=36.72015,-4.4194 --cam=-85,62,75 --look=5,-8,16 --fov=48 --time=18.3` |
+| `node scripts/portada.mjs [zona] [--time=18.7] [--cam=dx,dy,dz] [--look=dx,dz] [--fov=34] [--out=…]` | regenera la portada del menú (`public/assets/portada-malaga.jpg`), en calidad alta y sin HUD. La actual, la Catedral: `malaga-centro --en=36.72015,-4.4194 --cam=-85,62,75 --look=5,-8,16 --fov=48 --time=17` |
 | `node scripts/props-test.mjs [zona] [--time=H] [--no-restore]` | lanza el coche contra una farola, un semáforo, un contenedor, un banco y una marquesina; prueba que a 11 km/h la farola aguanta, una explosión, el trazado de un disparo y la recomposición (28 s lejos). Capturas `smoke-output/props-*.png`; falla si algo no se rompe o hay errores de consola |
 | `node scripts/continue-test.mjs [barrio] [--speed=28] [--from=N] [--legs=N] [--headed]` | recorrido largo: un coche fantasma cruza Málaga siguiendo una ruta calculada sobre el callejero de toda la ciudad mientras las zonas se relevan; falla si no llega, si se queda parado contra el borde o si hay errores de consola. Capturas en `smoke-output/recorrido/` |
 | `npm run bake-city` | callejero de toda Málaga → `public/malaga/osm` (reanudable; `--offline` usa solo la caché) |
@@ -31,7 +31,11 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `npm run bake-buildings` | edificios → `public/malaga/vol` (antes: `python -I -X utf8 scripts/fetch-buildings.py`) |
 | `python -I -X utf8 scripts/fetch-relieve.py` → `node scripts/ejes.mjs` → `.cache/venv/Scripts/python -I -X utf8 scripts/bake-relieve.py` → `node scripts/bake-lejos.mjs` | relieve, montes y ciudad lejana → `public/malaga/relieve` (el último, también después de `bake-buildings`) |
 | `node scripts/panorama.mjs [vista…] [--en=lat,lon,altura,rumbo,incl,hora]` | 9 vistas lejanas (montes, mar, noche, lluvia); capturas en `smoke-output/panorama` |
+| `node scripts/puentes-test.mjs [--en=lat,lon]` | cruza con un coche de la IA los puentes de una zona y saca 4 vistas de cada una; falla si salta de altura, choca o se sale |
 | `node scripts/cabina-test.mjs [--port=5192]` | cámara dentro del coche: solo al volante, sale y entra con el jugador, conduce, modo foto y sin shaders tardíos (~40 s). Capturas en `smoke-output/cabina/` |
+| `node scripts/bake-motions.mjs` | animaciones de las personas (100STYLE y Quaternius, en `~/.cache/malaga-road`) → `humans/motions.glb` |
+| `node scripts/gente-shot.mjs`, `node scripts/gente-calle.mjs [terraza\|peatones\|subir\|caida]` | hojas de contactos de personas y animaciones; escenas en la calle |
+| `node scripts/footwork.mjs` | respuesta del control a pie y cuánto patinan los pies (límite, 3 cm) |
 | `node scripts/bake-hands.mjs [carpeta] [--ver]` | manos del conductor desde la malla base de MakeHuman (por defecto `.cache/makehuman`) → `public/assets/models/cockpit/hand.bin` |
 | `node scripts/menu-test.mjs` | recorre menú → ciudades → Sevilla → pausa y guarda capturas |
 | `node scripts/progression-test.mjs` (`npm run progression-test`) | progresión en partida real con guardado aislado: migración de guardado antiguo, taxi completo, derrape, pausa, relevo de zona (`prepareWorld` + `swapWorld`), cobro único, golpe, recarga y «Mi progreso» desde menú y pausa. Capturas e informe en `smoke-output/progression/` |
@@ -123,7 +127,7 @@ Para revisar algo visual: ejecuta el smoke y lee las capturas de `smoke-output/*
     - Daño a partir de Δv (`prevVel`).
     - Abolladuras: se encolan (`Vehicle.dents`) y `Game.update` aplica una por fotograma (`flushDents`); la primera de cada coche copia la geometría (~3 ms) y en un choque se abollan los dos coches.
     - Luces: faros, haz en el suelo, luces de freno y marcha atrás, y sirena.
-- `src/entities/`: `Character.ts` (Kenney Mini Characters, escala 2,6; animaciones idle, walk, sprint, fall, jump, emote-no, sit, interact-right) y `Player.ts` (a pie o en coche).
+- `src/entities/`: `Character.ts` (ver «Personas · 024») y `Player.ts` (a pie o en coche).
 - `src/ai/`:
   - `TrafficLights.ts`: dos grupos de fase por cruce, con el mismo algoritmo de grupos que `buildCity`.
   - `Traffic.ts`: `Driver` con modos `cruise`, `parked`, `chase`, `goto`, `race` y `flee`. Usa pure pursuit e IDM, reserva cruces, cede el paso a sirenas, sale marcha atrás si se atasca, aparca de forma determinista y gestiona el despawn en anillo. `adopt()` y `spawnOnLane()` sirven para crear coches desde las misiones y la policía.
@@ -358,8 +362,8 @@ Petición del usuario: vista aérea un 35 % más cerca, modo de conducción libr
 - **Desplazar mucho un contorno real (`grow`, `skirt`) saca picos** en las aristas diminutas: pásalo antes por `tidy(anillo, min)`. El Palacio Episcopal tenía tejas flotando sobre la plaza del Obispo; lo detecta `triangulation.test.ts` (los vuelos de los monumentos llegan a 4 m; más es un fallo).
 
 ### Personajes
-- `node scripts/bake-people.mjs .cache/mhbase .cache/mhpack` (medio minuto). `mhbase` son `3dobjs`, `rigs` y `targets/macrodetails` de `makehuman/data`; `mhpack`, el paquete CC0 descomprimido (280 MB).
-- 18 personas. Cada una lleva **atlas de color y de relieve**: arrugas y costuras de la prenda, o deducidas de la foto en piel, pelo y zapatos. `folds` toma el relieve de otra prenda con el mismo patrón y `fold` inventa arrugas donde no hay mapa.
+- `node scripts/bake-people.mjs .cache/mhbase .cache/mhpack [ids]` (unos 2 minutos todas; las animaciones van aparte, en `bake-motions.mjs`). `mhbase` son `3dobjs`, `rigs` y `targets/macrodetails` de `makehuman/data`; `mhpack`, el paquete CC0 descomprimido (280 MB).
+- 30 personas (ver «Personas · 024»). Cada una lleva **atlas de color y de relieve**: arrugas y costuras de la prenda, o deducidas de la foto en piel, pelo y zapatos. `folds` toma el relieve de otra prenda con el mismo patrón y `fold` inventa arrugas donde no hay mapa.
 - `relax` acerca los brazos al cuerpo, gira las manos y cierra los dedos al pasar las animaciones.
 - Para verlas de cerca: `repaso.mjs dentro-calle --gente [--modelos=a,b,c]`.
 
@@ -443,4 +447,64 @@ Segundo bloque del salto visual; quedan pendientes del visto bueno personas, coc
 - **Orden de dibujo** (`CityRenderer.ORDEN`): fachadas de cerca a lejos, luego la calzada, luego la acera, luego lo lejano y al final el cielo. Pintar el suelo antes que los edificios costaba 3 ms en el Centro.
 - **Medir rendimiento:** compara siempre con una copia de la versión anterior y alterna las dos. Ni los triángulos ni las llamadas de dibujo explicaban el coste; lo aclararon las consultas de tiempo de GPU (`EXT_disjoint_timer_query_webgl2`) por malla.
 - **Trampa:** `Frustum.intersectsObject` está cambiado para subir la esfera al terreno; lo que no cuelga de nada (los rectángulos del postproceso) no se toca, o la pantalla sale negra.
-- Límites: los pasos elevados cruzan a ras de suelo.
+
+### Puentes y pasos elevados
+- `public/malaga/relieve/puentes.bin` (177 tableros; lo genera `scripts/puentes.py` desde `bake-relieve.py`) → `src/map/puentes.ts` (`Puentes`: qué tablero hay en un punto, a qué cota y por cuál va cada uno) → `src/map/build/tableros.ts` (calzada, aceras, barandillas, estribos y pilares). Las calles de un tablero (`RoadEdge.puente`) no se pintan en el suelo.
+- **Cotas absolutas al dibujar** (`terrain.ts`): lo que va por un puente se coloca a `ALTO` (1024) + su cota y los coches que van por el suelo, a `SOLIDO` (4096) + su cota, para que suban como una pieza rígida: vértice a vértice la carrocería se doblaba en los quiebros. En shaders, `cjSube(p)`; en la CPU, `terrain.sube(p)`. `CJ_SUELO` es para lo que un coche lleva pegado al suelo (haz de los faros).
+- **Por qué altura va cada uno** (`Nivel`: `alto`, `tab`): se sigue por continuidad en cada paso. `setTransform(x, z, rumbo, alto)`: sin `alto`, por el suelo; `Infinity`, por el tablero más alto. **Todo sistema nuevo que mida distancias entre dos cosas, o entre una cosa y una calle, debe mirar `terrain.otroPiso` u `otraCalle`**, o actuará entre el puente y la calle de debajo. La física separa las dos plantas con `gruposDe`.
+- El terreno se rebaja bajo los tableros (`rebaja`), y dos calzadas de autovía a la par comparten la mediana (`MEDIANA`).
+- **Taludes** (`TALUD` en `buildCity.ts`): el asfalto con más de un 30 % de inclinación que cae fuera de los carriles de cualquier calle pasa a tierra con bordillo. No lo hagas en el shader mirando solo la inclinación: cubría de tierra las calles empinadas de verdad.
+- **Orden de horneado:** `ejes.mjs` → `bake-calzada.py` → `bake-acera.py` → `bake-relieve.py` → `bake-lejos.mjs`.
+- `node scripts/puentes-test.mjs [--en=lat,lon]` cruza cada puente con un coche de la IA (puerto 5191); `tests/puentes.test.ts` vigila gálibos, terreno que asome y cambios de altura.
+
+## Personas · 024 (24 de diciembre de 2026)
+
+Tercer bloque del salto visual. El usuario ha pedido seguir con los demás **sin parar entre bloques**. Mediciones en [validación](specs/024-personas/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- **Reparto** (`src/entities/cast.ts`): cada persona, su sexo, oficio y andares. `CHARACTER_MODELS` son los que salen paseando; policía, camarero y operario se piden aparte. Una persona nueva va ahí y en `bake-people.mjs`.
+- **Marcha** (`Character.ts`, `gait.ts`): sale sola del desplazamiento de la raíz; no llames a `play('walk')`. `play` es para acciones y `play('idle')` las suelta. La fase avanza con los metros recorridos y todos los ciclos empiezan al apoyar el pie izquierdo; la velocidad natural de cada uno viene en `clip.userData.v`. Si añades un andar, pasa `footwork.mjs`.
+- Pies con cinemática inversa sobre bordillos (`suelo`), cabeza que mira (`atiende`), parpadeo, `cae(dx, dz, muerto)` y `levanta()`. A más de 48 m de la cámara se anima un fotograma de cada dos: para medir poses, acerca `uCamPos`.
+- **Subir al coche** (`Player.aborda`, `Game.toggleVehicle(true)`): 1,2 s como mucho y se salta con otra pulsación. Los scripts llaman a `toggleVehicle()` sin animación.
+- **Gente quieta** (`src/gameplay/Posados.ts`): sentados, en paradas y camareros, instanciados con tres niveles de detalle. Con un tiro, una explosión o un mueble roto pasan a ser peatones de verdad. `hornea()` da la geometría de una persona en una pose: sirve para estatuas.
+- **Trampa:** en el fragmento, el color por instancia es `USE_COLOR` con `vColor` de cuatro componentes; `USE_INSTANCING_COLOR` solo existe en el vértice.
+
+## Calles sin fallos (24 de diciembre de 2026)
+
+**Manda sobre lo anterior** cuando se contradigan.
+
+- `node scripts/suelo-test.mjs [--en=lat,lon] [--raiz=carpeta]`: construye la ciudad entera sin navegador (100 s) y comprueba que en cada carril se ve asfalto, sin acera encima, edificios en medio ni pendientes imposibles. Pásalo tras tocar calles, relieve o capas del suelo.
+- `scripts/carriles.mjs` (lo llama `bake-calzada.py`) da la franja de carriles que reparte el juego: lleva siempre asfalto aunque el bordillo municipal deje menos.
+- `resto()` y `emit()` en `buildCity.ts` comprueban la superficie de lo que sale de Clipper y earcut y repiten por otro camino: sin eso, la acera tapaba teselas enteras.
+- `src/map/build/pasajes.ts`: una calle que atraviesa un edificio abre un pasaje de 4 m (`minHeight`); los accesos que acaban dentro (garajes, naves) se quedan.
+- `nivela()` en `bake-relieve.py` nivela los carriles junto a puentes sin mover sus estribos.
+
+## Coches, sitios, túneles y repaso · 025-028 (25 de diciembre de 2026)
+
+Cierra el salto visual. Lo que queda por mirar está en [docs/continuar.md](docs/continuar.md); mediciones en [coches](specs/025-coches/validation.md), [sitios](specs/026-sitios-de-malaga/validation.md), [monumentos](specs/027-monumentos/validation.md) y [túneles y repaso](specs/028-tuneles-y-repaso/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### Coches
+- `CABINA_GLSL` (`Vehicle.ts`): lo que se ve tras las lunas (gente, asientos, interior del autobús) lo calcula el shader por rayo; el cristal es opaco. `uCabina` = ojos del conductor y ocupación (1 conductor, 2 con acompañante, +4 autobús); `uGente` es el azar. No añadas mallas de ocupantes.
+- Luces e intermitentes por uniform (`uHead`, `uTail`, `uBrake`, `uRev`, `uIndR`, `uIndL`); `inter` lo ponen la IA y el volante del jugador.
+- **Orden de dibujo:** charcos de farola 0,6 y coches 0,7, todo opaco. Al revés, la luz teñía los bajos del coche.
+- Autobús `bus`: como mucho dos y solo en calles anchas.
+- Verlos: `coches-hoja.mjs`, `luces-shot.mjs` y `libreas-hoja.mjs` (`[modelo…] --port= --hora=`).
+
+### Edificios singulares y estatuas
+- **Compara siempre captura de antes y de después antes de aceptar una obra.** En los edificios grandes gana el volumen del Catastro: se quitaron 28 obras por eso. Tampoco mejoraron los modelos de Blender.
+- `landmarks/obras-centro.ts`, `obras-resto.ts`, `obras-puntos.ts` (por punto, sin id de OSM) y `recintos.ts` (cementerios). `suelo: true` en `Landmark`: la obra sigue la ladera en vez de subir en bloque; sin eso, la tapia del cementerio flotaba 19 m.
+- Estatuas: `estatuas.ts` y `figuras.ts`; mallas en `monumentos/figuras.bin`, que hornea `bake-figuras.mjs` con las personas del juego.
+- `node scripts/cerca-shot.mjs "nombre:zona:lat:lon:dx:dz:altura:mira"`: cámara libre, salida en `smoke-output/cerca`. Si sale un balcón flotando, la cámara está dentro de un edificio.
+- HUD: `LUGARES` (`src/ui/HUD.ts`) decide qué nombres salen en «Junto a X».
+
+### Túneles y cauce
+- `scripts/tuneles.py` (lo usan `bake-calzada.py` y `bake-relieve.py`) decide qué vías van bajo tierra, sus rampas y su rasante; `src/map/build/tuneles.ts` levanta la obra. En `puentes.bin` son tableros con `u` (2 = con bóveda). Cota al dibujar: `BAJO` (8192).
+- `ajusta` alarga las rampas que no llegan a la calle; `pasos` levanta la calle de encima cuando no cabe la rampa; con `fija` la rasante queda congelada y es el terreno el que se arregla a ella (si se mueven los dos, no acaba nunca). `prolonga` (`puentes.py`) alarga los tableros de autovía hasta que cabe el talud.
+- Bocas en curva: `juntas` rellena la muesca entre la rampa y el túnel (dejaba una pared dentro del carril) y `bake-relieve.py` nivela la calle de lado a lado a la salida. Tras tocar túneles, `puentes-test.mjs` y `suelo-test.mjs`.
+- La rampa de un paso de peatones no entra en calles de coches y admite un 26 % de pendiente.
+- `bake-relieve.py --desde-malla --solo-ciudad`: rehace túneles y puentes en 40 s sin el cálculo largo. `VER=1` lista cada túnel y `SALTOS=1`, los escalones. Si cambia el terreno de verdad, hornéalo entero y después `bake-lejos.mjs`.
+- `cauce.ts`: lecho del Guadalmedina, muros y pasarelas. `tests/tuneles.test.ts` vigila escalones, tierra encima y mobiliario en las zanjas.
+
+### Calles
+- Placas: `build/placas.ts` elige la fachada y `render/placas.ts` dibuja el atlas. Navidad en Larios: `render/navidad.ts` (fecha del ordenador; `?navidad=1|0`).
+- Rótulos (`signs.ts`): 4 series de 16 gremios en el mismo orden; índice = gremio + 16 · serie. Los índices de `facades.ts` son el gremio.
+- Árboles: `limb()` hace troncos y ramas de una pieza (dos cilindros seguidos dejan grieta). Por encima de 26 m de cota mandan los pinos (`speciesOf`).
