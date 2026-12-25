@@ -56,3 +56,4 @@ rápido.
 - Tabacalera, Gran Hotel Miramar, Rectorado, palacio de Nadales, acueductos, torres y otras piezas.
 - Terminales del aeropuerto, estación María Zambrano, Larios Centro y Hospital Civil reconocibles.
 - Sonidos nuevos: helicóptero, disparos, explosiones, claxon, sirena, cambios de marcha y choques.
+- Completado el repaso: también piezas menudas y arreglados dos puntos del mapa donde la zona no terminaba de cargar.
