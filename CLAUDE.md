@@ -541,3 +541,14 @@ Detalle en [validación](specs/030-helicoptero-ia-y-choques/validation.md). **Ma
 - **Puerta:** `Vehicle.puerta(lado, abre)`; la hoja gira sin mover sus vértices respecto al coche porque el sombreado de la chapa los lee así.
 - **Borde de zona:** `game/borde.ts` frena en vez de dejar chocar.
 - Una barandilla de puente no puede quedar en los carriles de otro tablero: lo decide `indiceCarriles` (`tableros.ts`), con las puntas de cada tramo redondeadas.
+
+## Repaso por zonas · 031 (25 de diciembre de 2026)
+
+Detalle en [validación](specs/031-repaso-por-zonas/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- Playas: piezas en `build/plazas/playa.ts` (`jabegaVarada`, `espetos`, `sombrilla`, `chiringuitoPlaya`); antes de poner un chiringuito, mira que el Catastro no tenga ya uno. La orilla del juego no coincide al metro con la de la foto: comprueba con captura.
+- Palmeras por paseos: `PALMERALES` en `build/groves.ts` (contorno y proporción). La especie viaja en la semilla del árbol.
+- Escolleras: `build/escollera.ts`, sobre los espigones de OpenStreetMap que no son pantalanes.
+- Pistas y parques infantiles: `build/campos.ts`, en la capa de obra con cota por vértice. El deporte de cada pista
+  (`sport`) lo añade a las teselas `node scripts/pistas-sport.mjs`: **pásalo después de `bake-city`**.
+- **Trampa:** las pistas y parques siguen además como césped en `areaRings.grass`. Al quitarlos de ahí, Clipper entraba en un bucle sin fin al pavimentar la zona de la Carretera de Cádiz y `vitest` no terminaba nunca (`puentes.test.ts`).

@@ -33,3 +33,10 @@ rápido.
 - Las balas no dan a quien va en moto o bici (solo aceleran al oír el tiro) y las motos no se pueden conducir.
 - Guimbarda: una lengüeta de acera en la esquina del puente (estética).
 - Sin probar a mano: el tacto del helicóptero con mando y una partida larga.
+
+## Repaso por zonas
+
+- El Palo: playa con jábegas, espetos, sombrillas y chiringuitos, fuentes con agua y el colegio San Estanislao.
+- Palmeras en el Paseo del Parque, los paseos marítimos y la avenida de Ciudad Jardín.
+- Carpas de Muelle Uno, playas de Huelin y La Malagueta y escolleras de roca en los espigones.
+- Pistas deportivas según su deporte (fútbol, baloncesto, tenis, pádel…) y parques infantiles en toda la ciudad.
