@@ -530,3 +530,14 @@ Detalle y mediciones en [validación](specs/029-sitios-y-museos/validation.md). 
 - Una calle puede pasar por su propio puente (un lazo). Las piezas alargadas de un tablero (`zanja`) solo valen para los puntos que están sobre ellas (`enPieza` en `puentes.ts`), no para todo su contorno: las marcas de abajo aparecían pintadas arriba.
 - `prolonga` (`puentes.py`) no corta hacia atrás: doblaba tres tableros y dejaba un hoyo en el acceso Este.
 - `scripts/turno.mjs`: como mucho dos pruebas de navegador a la vez.
+
+## Helicóptero, IA, choques y dos ruedas · 030 (25 de diciembre de 2026)
+
+Detalle en [validación](specs/030-helicoptero-ia-y-choques/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- **Helicóptero** (`game.heli`, tecla K): vuelo puro en `gameplay/vuelo.ts`, modelo en `render/helicoptero.ts`. Un sistema que actúe sobre el jugador debe mirar `game.heli.activo`. Prueba: `node scripts/heli-test.mjs` (puerto 5190).
+- **Motos y bicis** (`gameplay/Motoristas.ts`): figuras instanciadas sin cuerpo físico que van por los carriles. Los coches las ven en `Traffic.scan`; un sistema nuevo de obstáculos debe incluirlas. La postura se hornea con `alcanza()` (manos al manillar, pies a pedales).
+- **IA:** `Traffic.scare` (tiros y explosiones); la policía solo usa la posición real cuando `sees`; los enemigos rodean con `ai/rodeo.ts`.
+- **Puerta:** `Vehicle.puerta(lado, abre)`; la hoja gira sin mover sus vértices respecto al coche porque el sombreado de la chapa los lee así.
+- **Borde de zona:** `game/borde.ts` frena en vez de dejar chocar.
+- Una barandilla de puente no puede quedar en los carriles de otro tablero: lo decide `indiceCarriles` (`tableros.ts`), con las puntas de cada tramo redondeadas.

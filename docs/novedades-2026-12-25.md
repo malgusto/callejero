@@ -1,0 +1,35 @@
+# Helicóptero, IA, choques, motos y últimos restos (25-12-2026)
+
+## Pedido
+Acabar `docs/continuar.md` (sin pedales), mejorar la IA de los personajes, que plazas como la de Uncibay se parezcan, un
+modo de vuelo en helicóptero, la iglesia grande de El Palo, los colores del Pompidou y los choques «contra nada» yendo
+rápido.
+
+## Hecho
+- **Choques invisibles:** barandillas que cruzaban carriles de otro puente (también en quiebros y juntas: el golpe de la
+  vía 42431333) y el borde de la zona, que ahora frena suave hasta que llega la siguiente (`src/game/borde.ts`).
+- **Pompidou:** los colores del cubo, centrados en cualquier zona.
+- **Iglesia de las Angustias (El Palo)** y **plaza de Uncibay**, comparadas con la realidad. Las fuentes ya muestran el
+  vaso por dentro.
+- **Helicóptero:** tecla K (o desde el teléfono). Llega, se sube, vuela con WASD, Espacio y Shift, y E aterriza en un
+  sitio libre.
+- **IA:** los conductores huyen de tiros y explosiones, frenan y pitan tras un golpe leve y adelantan en calles de varios
+  carriles; la policía solo sabe dónde estás si te ve y, si no, registra la zona; los enemigos rodean paredes.
+- **Motos y bicis** (`src/gameplay/Motoristas.ts`): circulan por los carriles, paran en rojo y se caen si las golpeas.
+  Los coches las respetan.
+- **Puerta** que se abre al subir a un coche.
+- **Cabina:** grano en relieve en plástico, cuero y tela.
+- **Teatro Romano:** la taquilla y las puertas de la Alcazaba ya no salen como torres de pisos.
+
+## Medido
+- 276 pruebas unitarias superadas y typecheck limpio.
+- `heli-test`: despegue, 700 m con relevo de zona, aterrizaje fuera de edificios y ningún shader en partida.
+- `ia-test` (240 s): Centro 0,1 % fuera de la calzada, 1 choque entre coches, 3 con paredes, 0 atascos.
+- Motos y bicis: 0 % fuera del asfalto en 90 s; cuestan 0,14 ms por fotograma.
+- Fluidez del Centro igual que antes (mediana 16,7 ms, p95 33 ms) y carga sin cambios (23-25 s).
+
+## Pendiente
+- Cambio de zona sin relevo (carga continua por losas): no se ha hecho.
+- Las balas no dan a quien va en moto o bici (solo aceleran al oír el tiro) y las motos no se pueden conducir.
+- Guimbarda: una lengüeta de acera en la esquina del puente (estética).
+- Sin probar a mano: el tacto del helicóptero con mando y una partida larga.
