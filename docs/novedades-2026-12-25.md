@@ -40,3 +40,12 @@ rápido.
 - Palmeras en el Paseo del Parque, los paseos marítimos y la avenida de Ciudad Jardín.
 - Carpas de Muelle Uno, playas de Huelin y La Malagueta y escolleras de roca en los espigones.
 - Pistas deportivas según su deporte (fútbol, baloncesto, tenis, pádel…) y parques infantiles en toda la ciudad.
+
+## Calle viva y helicóptero realista
+
+- Conductores con carácter: aparcan y se bajan, dejan paso a las sirenas y discuten tras un choque.
+- Peatones que huyen buscando camino, suben al autobús y llaman a la policía si ven un delito.
+- Policía que solo sabe lo que ve, corta calles, se baja del coche y detiene a pie; bandas que se cubren y rodean.
+- Ambulancias y bomberos, con sanitarios y bomberos de uniforme.
+- La gente va mejor por las aceras y los coches ya no retroceden solos.
+- Helicóptero con nuevo modelo y vuelo más natural: se inclina para avanzar, frena levantando el morro y llega volando.

@@ -367,7 +367,7 @@ Petición del usuario: vista aérea un 35 % más cerca, modo de conducción libr
 
 ### Personajes
 - `node scripts/bake-people.mjs .cache/mhbase .cache/mhpack [ids]` (unos 2 minutos todas; las animaciones van aparte, en `bake-motions.mjs`). `mhbase` son `3dobjs`, `rigs` y `targets/macrodetails` de `makehuman/data`; `mhpack`, el paquete CC0 descomprimido (280 MB).
-- 30 personas (ver «Personas · 024»). Cada una lleva **atlas de color y de relieve**: arrugas y costuras de la prenda, o deducidas de la foto en piel, pelo y zapatos. `folds` toma el relieve de otra prenda con el mismo patrón y `fold` inventa arrugas donde no hay mapa.
+- 33 personas (ver «Personas · 024»). Cada una lleva **atlas de color y de relieve**: arrugas y costuras de la prenda, o deducidas de la foto en piel, pelo y zapatos. `folds` toma el relieve de otra prenda con el mismo patrón y `fold` inventa arrugas donde no hay mapa.
 - `relax` acerca los brazos al cuerpo, gira las manos y cierra los dedos al pasar las animaciones.
 - Para verlas de cerca: `repaso.mjs dentro-calle --gente [--modelos=a,b,c]`.
 
@@ -552,3 +552,24 @@ Detalle en [validación](specs/031-repaso-por-zonas/validation.md). **Manda sobr
 - Pistas y parques infantiles: `build/campos.ts`, en la capa de obra con cota por vértice. El deporte de cada pista
   (`sport`) lo añade a las teselas `node scripts/pistas-sport.mjs`: **pásalo después de `bake-city`**.
 - **Trampa:** las pistas y parques siguen además como césped en `areaRings.grass`. Al quitarlos de ahí, Clipper entraba en un bucle sin fin al pavimentar la zona de la Carretera de Cádiz y `vitest` no terminaba nunca (`puentes.test.ts`).
+
+## Calle viva y helicóptero realista · 032 (25 de diciembre de 2026)
+
+Detalle en [validación](specs/032-calle-viva-y-helicoptero/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+### IA
+- `src/ai/caracter.ts` (puro): carácter de cada conductor, aforo por hora, reacciones al susto y cono de visión. `cobertura.ts`: dónde cubrirse. `andante.ts`: seguir un camino a pie.
+- `game.vida` (`gameplay/Vida.ts`): aparcar, subir y bajar, autobús y riñas. `game.emergencias`: ambulancia y bomberos. `Agentes.ts`: policías a pie.
+- Para mover a un peatón desde un sistema: `peds.manda(p, x, z, paso, fin)` y `peds.deja(p)`; para bajarlo de un coche, `peds.baja`. Temporizadores de juego: `vida.tras(s, f)`, nunca `setTimeout` (no respeta la pausa).
+- Un vehículo de servicio sale con `traffic.naceLejos(x, z, modelo, modo, evita)`. Si deja de avanzar se retira y el siguiente evita ese punto; sin eso, el relevo se atascaba en el mismo cruce.
+- **Freno de la IA:** `DriveInput.atras` dice si el freno, ya parado, mete la marcha atrás. El tráfico lo pone a `false` salvo que quiera retroceder; sin eso los coches se iban solos hacia atrás.
+- **Red peatonal** (`walkGraph.ts`): `trocea` parte la acera donde la corta la calzada y `poda` quita los trozos sueltos. Tras tocarla, `ia-test.mjs` en Centro, Teatinos y Huelin.
+- Los uniformes no se tiñen (`getChar` en `Pedestrians.ts`).
+- `node scripts/calle-viva-test.mjs [prueba…] [--zona=] [--port=5189] [--fotos]` simula cada situación sin dibujar. Depende del azar: repite antes de dar por bueno o malo un resultado.
+
+### Helicóptero
+- `gameplay/vuelo.ts` (puro): `pasoVuelo` inclina el aparato y el rotor inclinado tira de él; no toques la velocidad directamente. `aproxima` es el piloto automático (llegada, aterrizaje y policía).
+- `render/helicoptero.ts`: `crearHelicoptero('civil' | 'policia')`; la pintura, las lunas y los rótulos son un lienzo (mitad de arriba, lado izquierdo). Los dos se crean al empezar para no compilar ni subir texturas en partida.
+- Se dibuja a `ALTO + cota`: sin eso, el terreno dobla el fuselaje.
+- **Trampa:** si los rótulos salen en espejo, las caras están del revés y se ve el lado contrario por dentro.
+- Pruebas: `heli-test.mjs` (5190) y `heli-shot.mjs [--policia]` (modelo de cerca, 5185).
