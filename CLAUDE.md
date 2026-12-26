@@ -648,3 +648,11 @@ Primera fase de `plandesa.md`. Detalle en [validación](specs/039-pasajes/valida
 - Tras tocar pasajes o mobiliario: `node scripts/pasajes-test.mjs` (≈ 2 min) y `suelo-test.mjs`.
 - **Trampa:** las capturas finales de `smoke.mjs` con la cámara a pie pueden salir pegadas al jugador; congela con `game.stop()` al final del `--script`.
 - **Helicóptero:** Q es turbo (`TURBO` 1,6 en `vuelo.ts`) y se baja con Mayús (decisión del usuario); mando (L3) y táctil siguen bajando con su botón (`controls.baja`). No uses `controls.nitro` para bajar.
+
+## Relevos sin paradas · 040 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/040-relevos-sin-paradas/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- El tiempo de `buildCity` manda en que el coche no se pare: tras añadir algo a la construcción, pasa `node scripts/continue-test.mjs malaga-huelin --from=3 --legs=4` y exige **0 s parado**. No unas con Clipper cosas de toda la zona si solo importa lo que toca otra (así costaban 30 s los arroyos).
+- `buildCityInWorker` reutiliza workers (`BUILD_WORKERS` = 2; con 3 se estorbaban): `buildCity` no puede dejar estado de módulo de una zona a otra (`reiniciaVidrios`).
+- `Continuation.plan()` decide qué zonas se tienen construidas (`KEEP_BUILT` = 3); `g.jobBudget` sube a 14 ms con el borde cerca.
