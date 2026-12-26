@@ -677,3 +677,15 @@ Detalle y mediciones en specs/043-carga-zonas/validation.md.
 - roadPreview.ts comparte calles entre radar y terreno exterior.
 - centro-viejo.ts incorpora El Pimpi y Tribuna. Escalinata fuera de calzada y rutas peatonales.
 - Publicar web compilada desde .cache/github-pages-publish conservando historial remoto.
+
+## Lugares reconocibles - 044
+
+Detalle en specs/044-lugares-reconocibles/validation.md y referencias en research.md.
+
+- La Farola, La Malagueta y Atarazanas revisadas con sus huellas OSM y capturas en partida.
+- La altura de LANDMARKS debe cubrir el m?ximo geom?trico del modelo. Alimenta la rejilla de cubiertas usada por el helic?ptero. Alturas conservadoras de esta tanda: 40, 15.3 y 17.4 m, respectivamente.
+- Las ventanas deben apoyarse en la superficie exterior. Los anillos inscritos pueden enterrar las ventanas de torres o las vidrieras de una fachada.
+- Atarazanas tiene gran vidrio posterior hacia Sagasta. Panelado abstracto original. Conservar protagonismo de la puerta nazar? en el frente.
+- tests/lugares-reconocibles.test.ts verifica mallas, alturas, determinismo y visibilidad geom?trica del vidrio.
+- scripts/lugares-reconocibles-test.mjs captura los tres lugares. --built comprueba la compilaci?n, --market restringe a las dos fachadas del mercado.
+- Publicaci?n compilada y fuente local seg?n las decisiones de publicaci?n vigentes.
