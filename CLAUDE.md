@@ -647,4 +647,4 @@ Primera fase de `plandesa.md`. Detalle en [validación](specs/039-pasajes/valida
 - «Altura construida en una celda que no es edificio» = techo sobre algo que se pisa (`Game.bajoPasaje`): la cámara de calle lo trata como techo y el recorte cenital baja 1 m.
 - Tras tocar pasajes o mobiliario: `node scripts/pasajes-test.mjs` (≈ 2 min) y `suelo-test.mjs`.
 - **Trampa:** las capturas finales de `smoke.mjs` con la cámara a pie pueden salir pegadas al jugador; congela con `game.stop()` al final del `--script`.
-- **Helicóptero:** Mayús es turbo (`TURBO` 1,6 en `vuelo.ts`) y se baja con Z; mando (L3) y táctil siguen bajando con su botón (`controls.baja`). No uses `controls.nitro` para bajar.
+- **Helicóptero:** Q es turbo (`TURBO` 1,6 en `vuelo.ts`) y se baja con Mayús (decisión del usuario); mando (L3) y táctil siguen bajando con su botón (`controls.baja`). No uses `controls.nitro` para bajar.
