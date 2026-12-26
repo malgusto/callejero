@@ -593,3 +593,13 @@ Detalle en [validación](specs/033-equipamientos-y-singulares/validation.md). **
 - Silos y depósitos van en su huella de OSM y sustituyen a los volúmenes del Catastro (`enDeposito`); los decantadores de la depuradora son `BALSAS`.
 - `volumes.ts` descarta las «cintas» del Catastro (acequias): en ladera eran muros gigantes.
 - `node scripts/repaso-visual.mjs --lista=… --out=…`: una captura por elemento, reanudable. Con `lado=640` una zona sin calles no arranca (no pasa en el juego).
+
+## Costa y lugares de los barrios · 034 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/034-costa-y-lugares/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `plazas/litoral.ts` y `plazas/equipos-calle.ts` se llaman desde `buildCity` después de los sitios, sobre la misma `Obra` (origen 0, 0) y con la rejilla de superficie como filtro: nada en calzada, edificio ni agua.
+- Todo lo que choque debe quedar a más de 3,5 m de los ejes de las calles, **incluidas las de servicio**: los surtidores sobre ellas subían `suelo-test` de 591 a 698 puntos malos.
+- `Obra.mancha()` pinta un cuadrilátero sobre el suelo (arena mojada, espuma, tablas) sin subir a nadie.
+- Un `Landmark` puede llevar `rotulos(outer)`. Solo valen ids con contorno de edificio: con un recinto `landuse` convertiría toda la parcela en un bloque.
+- Para buscar más lugares, mira en las teselas de `public/malaga/osm` las etiquetas `amenity`, `shop`, `leisure` y `man_made`.
