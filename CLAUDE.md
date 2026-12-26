@@ -656,3 +656,24 @@ Detalle en [validación](specs/040-relevos-sin-paradas/validation.md). **Manda s
 - El tiempo de `buildCity` manda en que el coche no se pare: tras añadir algo a la construcción, pasa `node scripts/continue-test.mjs malaga-huelin --from=3 --legs=4` y exige **0 s parado**. No unas con Clipper cosas de toda la zona si solo importa lo que toca otra (así costaban 30 s los arroyos).
 - `buildCityInWorker` reutiliza workers (`BUILD_WORKERS` = 2; con 3 se estorbaban): `buildCity` no puede dejar estado de módulo de una zona a otra (`reiniciaVidrios`).
 - `Continuation.plan()` decide qué zonas se tienen construidas (`KEEP_BUILT` = 3); `g.jobBudget` sube a 14 ms con el borde cerca.
+
+## Aeropuerto y Baños del Carmen · 041 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/041-aeropuerto-y-banos/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `plazas/aeropuerto.ts`: la Terminal 3 es un sitio propio (`T3_SUSTITUYE`), abierta donde pasan calles; `PLATAFORMA` amplía la plataforma y `pintaPlataforma` (lo llama `buildCity`, no `levantaSitios`) pone rayas y pasarelas.
+- `Obra.techo(contorno, alto)`: cubierta en alto bajo la que se pasa. No uses `Obra.edificio` sobre calles: convierte la calzada en edificio.
+- `plazas/banos.ts`: los Baños del Carmen enteros, medidos en la ortofoto.
+
+## Carga de zonas y edificios del centro - 043
+
+Detalle y mediciones en specs/043-carga-zonas/validation.md.
+
+- map/loadZone.ts contiene la carga independiente del navegador. buildCityInWorker acepta una zona o una peticion. Continuation manda la peticion completa al worker con URL base de la pagina.
+- Evitar duplicar la carga OSM en el hilo principal. Conservar trabajos pendientes y preparacion actual al recortar la cache.
+- sidePathsJob devuelve grafo y obstaculos. TrafficLights.prepare prepara semaforos sin cambiar la partida actual.
+- Precargar tambien alturas, cielo y calles del anillo exterior. Presupuesto urgente de 8 ms.
+- Vuelo con relieve exterior precargado y celdas de llegada anticipadas. Aterrizar requiere detalle. Conservar limites seguros para coches y peatones.
+- roadPreview.ts comparte calles entre radar y terreno exterior.
+- centro-viejo.ts incorpora El Pimpi y Tribuna. Escalinata fuera de calzada y rutas peatonales.
+- Publicar web compilada desde .cache/github-pages-publish conservando historial remoto.
