@@ -588,3 +588,8 @@ Detalle en [validación](specs/033-equipamientos-y-singulares/validation.md). **
 
 - `audio/fxSynth.ts` (puro, se calcula en `synth.worker.ts`): rotor y turbina del helicóptero (bucles), disparos por arma, explosiones, claxon, cambio de marcha, petardeo y válvula del turbo. Un efecto nuevo va ahí, en el worker y en `tests/audio.test.ts`. Si aún no ha llegado, suena el anterior.
 - La policía lleva sirena de aullido; ambulancia y bomberos, dos tonos. Los choques fuertes tienen segundo contacto y tapacubos girando.
+
+### Repaso visual (26-12-2026)
+- Silos y depósitos van en su huella de OSM y sustituyen a los volúmenes del Catastro (`enDeposito`); los decantadores de la depuradora son `BALSAS`.
+- `volumes.ts` descarta las «cintas» del Catastro (acequias): en ladera eran muros gigantes.
+- `node scripts/repaso-visual.mjs --lista=… --out=…`: una captura por elemento, reanudable. Con `lado=640` una zona sin calles no arranca (no pasa en el juego).

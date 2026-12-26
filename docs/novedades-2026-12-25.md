@@ -57,3 +57,9 @@ rápido.
 - Terminales del aeropuerto, estación María Zambrano, Larios Centro y Hospital Civil reconocibles.
 - Sonidos nuevos: helicóptero, disparos, explosiones, claxon, sirena, cambios de marcha y choques.
 - Completado el repaso: también piezas menudas y arreglados dos puntos del mapa donde la zona no terminaba de cargar.
+
+## Repaso visual de toda la ciudad
+
+- Silos y depósitos en su sitio real y con su forma.
+- El acueducto de San Telmo se ve con sus arcos (antes, muros gigantes).
+- La depuradora del Guadalhorce tiene sus balsas abiertas.
