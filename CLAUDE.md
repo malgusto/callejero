@@ -603,3 +603,48 @@ Detalle en [validación](specs/034-costa-y-lugares/validation.md). **Manda sobre
 - `Obra.mancha()` pinta un cuadrilátero sobre el suelo (arena mojada, espuma, tablas) sin subir a nadie.
 - Un `Landmark` puede llevar `rotulos(outer)`. Solo valen ids con contorno de edificio: con un recinto `landuse` convertiría toda la parcela en un bloque.
 - Para buscar más lugares, mira en las teselas de `public/malaga/osm` las etiquetas `amenity`, `shop`, `leisure` y `man_made`.
+
+## Puerto, recintos y aeropuerto · 035 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/035-puerto-y-recintos/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `landmarks/conjuntos.ts`: recintos sin contorno de edificio (centros comerciales, Clínico, Justicia, cementera). Cada volumen del Catastro dentro del contorno toma la fachada del recinto (clave `k:…`), y el mayor lleva el rótulo. `vacio`: aparcamientos cubiertos que el Catastro da por construidos. Los volúmenes `k:` sí abren pasajes.
+- `plazas/gran-puerto.ts` (puerto y Candado), `industria.ts` (cementera, pérgolas, carpas, helipuerto) y `aeropuerto.ts` (un sitio por avión). `foto()` mide en recortes de `ortofoto.py`.
+- Lo que la vegetación LiDAR da por árboles en el puerto y la cementera son grúas y contenedores: se limpia con `Obra.limpia`.
+- Una pieza grande sobre una calle no debe chocar (`Obra.calle`, `Obra.tope`). Tras añadir sitios: `plazas.test.ts` (el radio debe abarcar todo lo dibujado) y `suelo-test.mjs` (referencia: 591 puntos en 178 sitios).
+
+## Costa y paseos · 036 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/036-costa-y-paseos/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `build/costa.ts`: playas, paseo marítimo por tramos (rosa, crema o claro según la zona), distancia a la orilla en el canal B de `surface.field` (`cjOrilla`) y lámina de agua que sube hasta la arena. Arena mojada y espuma en el material de arena (`playa`) y en `waterMaterial`: si cambias la espuma, en los dos igual o se ve la costura.
+- El Peñón del Cuervo (`plazas/penon.ts`) es una malla en el material de paredes con el acabado 205 (roca).
+- **Trampa:** una cara horizontal en la malla de paredes necesita la normal un poco inclinada: el shader normaliza su dirección en planta y con (0, 0) sale NaN, que el bloom extiende a **toda la pantalla en negro**, sin errores de consola.
+
+## Arroyos y ríos secos · 037 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/037-arroyos/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `build/arroyos.ts`: todo `waterway` abierto y las superficies de agua de arroyo van **hundidos** (`HONDO` 2,6 m): muros y pretil donde hay barrio (45 esquinas de edificio en 3 × 3 celdas de 40 m), taludes en el campo, y matorral, cañas y arbolillos en el lecho. Las calles (y pasarelas con `bridge`) se restan del cauce y pasan por arriba.
+- Aparte quedan el Guadalmedina (`cauce.ts`) y el Guadalhorce, el único con agua.
+- El borde de un cauce colisiona como una orilla. `fantasmas.test.ts` admite muros y taludes que bajan bajo el suelo.
+
+## Montes · 038 (26 de diciembre de 2026)
+
+Detalle en [validación](specs/038-montes/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- Matorral, bosque y secano de OSM (`areaRings.monte`) van en la capa `scrub` con `groundMaterial({ monte: true })`. El césped queda para parques y jardines.
+- `build/monte.ts`: matas junto a las carreteras de monte, en la malla de obra, sin colisión.
+- Campo o barrio: `barrio()` en `buildCity.ts` (90 esquinas de edificio en 120 × 120 m). En el campo la franja de la calle se **pinta** de monte (`campoT`), pero la rejilla de superficie sigue siendo acera: si cambiara, dos zonas vecinas pondrían farolas distintas (`relevo.test.ts`).
+- Al partir una capa en dos, pasa las piezas por `sinMigas`: sin eso, `triangulation.test.ts` falla por huecos sin asignar.
+
+## Pasajes a pie · 039 (26 de diciembre de 2026)
+
+Primera fase de `plandesa.md`. Detalle en [validación](specs/039-pasajes/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `build/pasajes.ts`: `pasosPeatonales` (OSM `tunnel=building_passage` o `covered`) → se abren las huellas que los tapan y, donde el Catastro deja el hueco a cielo abierto (Chinitas, Heredia), `techa` tiende las plantas de arriba (`cubierto`: faroles y dintel en `bocas`, `buildings.ts`; placa con el nombre en `buildCity.ts`). Sin jambas: en los cruces quedaban sueltas.
+- Ni farolas, ni muebles, ni troncos a menos del ancho del paso (`enPaso` en `buildCity.ts`).
+- «Altura construida en una celda que no es edificio» = techo sobre algo que se pisa (`Game.bajoPasaje`): la cámara de calle lo trata como techo y el recorte cenital baja 1 m.
+- Tras tocar pasajes o mobiliario: `node scripts/pasajes-test.mjs` (≈ 2 min) y `suelo-test.mjs`.
+- **Trampa:** las capturas finales de `smoke.mjs` con la cámara a pie pueden salir pegadas al jugador; congela con `game.stop()` al final del `--script`.
+- **Helicóptero:** Mayús es turbo (`TURBO` 1,6 en `vuelo.ts`) y se baja con Z; mando (L3) y táctil siguen bajando con su botón (`controls.baja`). No uses `controls.nitro` para bajar.
