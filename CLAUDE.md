@@ -704,3 +704,15 @@ Detalle en specs/045-aeropuerto-y-vuelo/validation.md y fuentes en research.md.
 `Game.prepareWorld` sube por adelantado geometría de la zona siguiente a la GPU. El radio es 1100 m cuando el jugador vuela y 650 m en tierra; `uploadJob` procesa primero las mallas cercanas. Conserva el límite de 3 MiB por fotograma. Esto evita que fachadas visibles desde el helicóptero aparezcan de golpe al aproximarse. Verificado con `npm run build`.
 
 Los edificios lejanos mantienen todas las instancias de cada celda visible: reducir su cantidad con la distancia provocaba apariciones bruscas durante el vuelo. Esto aumenta el trabajo de GPU en escenas lejanas.
+
+## Museo Loringiano · 047
+
+- `landmarks/botanico.ts` modela el Museo Loringiano sobre `w191480224`: podio, cella, pórtico tetrástilo y cubierta a dos aguas. Altura declarada 5,8 m.
+- `plazas/concepcion.ts` despeja las copas solo en el claro de 22 × 18 m inmediato al edificio. Mantener el arbolado denso restante del Jardín Botánico-Histórico.
+- Referencias y captura: `specs/047-jardin-concepcion/validation.md`. No afirmar réplica medida; captura elevada confirma huella y silueta.
+
+## Precarga de texturas · 048
+
+- `core/assets.ts` exporta `uploadCachedTextures(renderer)`: espera solicitudes compartidas pendientes e inicializa imágenes listas con `WebGLRenderer.initTexture()` antes de `Game.warmup()` y del primer fotograma jugable.
+- Las texturas con fallo de carga no bloquean el inicio. Mantener la selección por calidad y las texturas compartidas durante relevos.
+- Verificación y límites en `specs/048-texturas-sin-saltos/validation.md`; la captura de humo no registra cada fotograma previo a `gameReady`.
