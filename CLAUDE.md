@@ -698,3 +698,7 @@ Detalle en specs/045-aeropuerto-y-vuelo/validation.md y fuentes en research.md.
 - T1 y T2, estación Cercanías, P1/P2 y torre tienen modelos sobre huellas OSM. T1 lleva `layer=-1` por accesos subterráneos: `extractFootprints` admite ese landmark explícito. `pasajes` opt-in conserva aperturas de vías en terminales y aparcamientos.
 - T3 representa 117 pirámides truncadas; altura de techo incluye lucernarios. Torre tiene altura de colisión de 55 m coherente con geometría. Mantener túneles OSM de García Morato y pasarelas.
 - `scripts/aeropuerto-test.mjs` captura edificio T3 y plataforma compilados; `tests/aeropuerto.test.ts` comprueba huellas, techo y túneles. No afirmar réplica arquitectónica exacta ni altura real de torre sin levantamiento.
+
+## Preparación de edificios durante el vuelo (27-12-2026)
+
+`Game.prepareWorld` sube por adelantado geometría de la zona siguiente a la GPU. El radio es 1100 m cuando el jugador vuela y 650 m en tierra; `uploadJob` procesa primero las mallas cercanas. Conserva el límite de 3 MiB por fotograma. Esto evita que fachadas visibles desde el helicóptero aparezcan de golpe al aproximarse. Verificado con `npm run build`.
