@@ -647,7 +647,7 @@ Primera fase de `plandesa.md`. Detalle en [validación](specs/039-pasajes/valida
 - «Altura construida en una celda que no es edificio» = techo sobre algo que se pisa (`Game.bajoPasaje`): la cámara de calle lo trata como techo y el recorte cenital baja 1 m.
 - Tras tocar pasajes o mobiliario: `node scripts/pasajes-test.mjs` (≈ 2 min) y `suelo-test.mjs`.
 - **Trampa:** las capturas finales de `smoke.mjs` con la cámara a pie pueden salir pegadas al jugador; congela con `game.stop()` al final del `--script`.
-- **Helicóptero:** Q es turbo (`TURBO` 1,6 en `vuelo.ts`) y se baja con Mayús (decisión del usuario); mando (L3) y táctil siguen bajando con su botón (`controls.baja`). No uses `controls.nitro` para bajar.
+- **Helicóptero:** Q es turbo (punta de 330 km/h desde 045, `MAX_TURBO` en `vuelo.ts`) y se baja con Mayús (decisión del usuario); mando (L3) y táctil siguen bajando con su botón (`controls.baja`). No uses `controls.nitro` para bajar.
 
 ## Relevos sin paradas · 040 (26 de diciembre de 2026)
 
@@ -689,3 +689,12 @@ Detalle en specs/044-lugares-reconocibles/validation.md y referencias en researc
 - tests/lugares-reconocibles.test.ts verifica mallas, alturas, determinismo y visibilidad geom?trica del vidrio.
 - scripts/lugares-reconocibles-test.mjs captura los tres lugares. --built comprueba la compilaci?n, --market restringe a las dos fachadas del mercado.
 - Publicaci?n compilada y fuente local seg?n las decisiones de publicaci?n vigentes.
+
+## Aeropuerto y vuelo - 045
+
+Detalle en specs/045-aeropuerto-y-vuelo/validation.md y fuentes en research.md.
+
+- Q permite 330 km/h sostenidos en recta; `MAX_TURBO = 330 / 3.6` y `TURBO` deriva de `CRUCERO`. Conservar frenada gradual y control de altura. `tests/vuelo.test.ts` prueba pasos a 30/60/120 Hz.
+- T1 y T2, estación Cercanías, P1/P2 y torre tienen modelos sobre huellas OSM. T1 lleva `layer=-1` por accesos subterráneos: `extractFootprints` admite ese landmark explícito. `pasajes` opt-in conserva aperturas de vías en terminales y aparcamientos.
+- T3 representa 117 pirámides truncadas; altura de techo incluye lucernarios. Torre tiene altura de colisión de 55 m coherente con geometría. Mantener túneles OSM de García Morato y pasarelas.
+- `scripts/aeropuerto-test.mjs` captura edificio T3 y plataforma compilados; `tests/aeropuerto.test.ts` comprueba huellas, techo y túneles. No afirmar réplica arquitectónica exacta ni altura real de torre sin levantamiento.
