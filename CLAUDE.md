@@ -702,3 +702,5 @@ Detalle en specs/045-aeropuerto-y-vuelo/validation.md y fuentes en research.md.
 ## Preparación de edificios durante el vuelo (27-12-2026)
 
 `Game.prepareWorld` sube por adelantado geometría de la zona siguiente a la GPU. El radio es 1100 m cuando el jugador vuela y 650 m en tierra; `uploadJob` procesa primero las mallas cercanas. Conserva el límite de 3 MiB por fotograma. Esto evita que fachadas visibles desde el helicóptero aparezcan de golpe al aproximarse. Verificado con `npm run build`.
+
+Los edificios lejanos mantienen todas las instancias de cada celda visible: reducir su cantidad con la distancia provocaba apariciones bruscas durante el vuelo. Esto aumenta el trabajo de GPU en escenas lejanas.
