@@ -42,6 +42,10 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `node scripts/perf.mjs [zona…] [--secs=12] [--wait=3] [--vsync] [--q=…] [--time=H] [--weather=rain] [--dyn]` | conduce y mide ms por sistema y por pase de render, draw calls por categoría, picos y **shaders compilados en plena partida** (`links`/`culprits`, deben salir vacíos). Por defecto desactiva la resolución dinámica (`?dyn=0`) para medir siempre igual; `--dyn` la activa. Sin `--vsync` el render va sin límite y aparecen picos de cola de GPU que no existen jugando: para juzgar la fluidez usa `--vsync` |
 | `node scripts/cpuprof.mjs [zona] [--secs=6] [--wait=0]` | perfil de CPU de DevTools: funciones con más tiempo propio |
 | `node scripts/handling.mjs [modelo…]` | banco de pruebas de manejo con el `Vehicle.step` real en un mundo vacío: 0-100, frenada, giro, respuesta, eslalon de teclado, frenar en curva, freno de mano y subida de bordillo a 40 km/h (`curb40`: velocidad perdida, rebote, cabeceo). `--trace` añade la traza de frenar en curva |
+| `node scripts/arranque.mjs [barrio] [--dist=dist] [--mbps=100] [--visitas=2] [--pesos] [--faltan]` | carga de la web **compilada** como la vive un jugador: segundos hasta jugar, MB, fases y shaders que no se adelantaron. La segunda visita usa la ciudad guardada |
+| `node scripts/construccion.mjs`, `node scripts/shaders.mjs` | tiempo por fase de `buildCity` y coste de compilar cada shader |
+| `node scripts/fachadas-shot.mjs [barrio] [--dist=] [--estilos=0,4,8] [--out=]` | fachadas de cerca, por estilo |
+| `python -I scripts/bake-piel.py`, `node scripts/bake-textures.mjs` | ladrillo, revoco y arenisca → `textures/piel.webp`; suelos en webp a 1024 y 512 |
 | `node scripts/fetch-assets.mjs [--force]` | descarga los assets CC0 a `public/assets` (caché en `.cache/downloads`) |
 
 **Aviso:** en Windows, vitest falla ("Cannot read properties of undefined (reading 'config')") si el cwd empieza por `d:` en minúscula. Hay que ejecutarlo desde PowerShell con `Set-Location 'D:\…'` o `cd 'D:/…'`.
@@ -716,3 +720,20 @@ Los edificios lejanos mantienen todas las instancias de cada celda visible: redu
 - `core/assets.ts` exporta `uploadCachedTextures(renderer)`: espera solicitudes compartidas pendientes e inicializa imágenes listas con `WebGLRenderer.initTexture()` antes de `Game.warmup()` y del primer fotograma jugable.
 - Las texturas con fallo de carga no bloquean el inicio. Mantener la selección por calidad y las texturas compartidas durante relevos.
 - Verificación y límites en `specs/048-texturas-sin-saltos/validation.md`; la captura de humo no registra cada fotograma previo a `gameReady`.
+
+## Arranque rápido y fachadas con foto - 049
+
+Detalle, comparación con el juego de Manhattan y mediciones en specs/049-arranque-y-fachadas/validation.md. **Manda sobre lo anterior** cuando se contradigan.
+
+- `game/motor.ts` (`Motor`): renderizador, escena, luces, montes, efectos y habitáculo se crean al pulsar «Jugar» y compilan los shaders **mientras** el worker construye la ciudad, con una ciudad de mentira (`map/ciudadMinima.ts`). Una capa o un mueble nuevos van también ahí: si faltan no se rompe nada, pero se compilan al final. Lo dice `window.motorLog.faltaban` (hoy, 14 de 98) y `arranque.mjs --faltan` los nombra.
+- El worker lee también el callejero (`buildCityInWorker(zona, progress)`): el hilo principal está ocupado compilando y lo retrasaba.
+- `map/worker/almacen.ts`: las zonas de salida ya construidas se guardan en Cache API (`malaga-road-zonas`, cuatro como mucho). La clave lleva `__VERSION__`, que cambia en cada compilación; en desarrollo no se guarda nada. Solo con 8 GB de memoria o más.
+- En la carga solo se sube a la GPU la geometría a menos de `CERCA` (260 m); el resto, por fotogramas al empezar (`uploadJob`).
+- `cj_noise` lee la textura `uRuido` en vez de calcular el ruido: los suelos compilan en la mitad de tiempo.
+- `textures/piel.webp` (`uPiel`, tres capas): ladrillo, revoco viejo y arenisca de Poly Haven sobre las fachadas. El relieve del ladrillo va al final de `FACADE_GLSL` y solo donde sigue viéndose ladrillo; antes se colaba en puertas y ventanas.
+- Los suelos se cargan en webp (1024 y 512); los jpg de 2K, solo asfalto y acera en calidad alta.
+
+### Trampas
+- **Una malla instanciada sin normales compila un programa más al subirla.** Three no recalcula el programa cuando solo cambian las normales, así que aparecía o no según el orden. Dale siempre normales (pasó con las luces de Navidad).
+- Las medidas de carga bailan hasta el doble según lo que haga el equipo: mira antes si hay algo compilando y alterna siempre las dos versiones.
+- Una altura construida sobre una celda que no es edificio es un techo bajo el que se pasa: `triangulation.test.ts` lo admite (la Catedral y el Sagrario).
