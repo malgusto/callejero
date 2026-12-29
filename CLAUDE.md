@@ -737,3 +737,19 @@ Detalle, comparación con el juego de Manhattan y mediciones en specs/049-arranq
 - **Una malla instanciada sin normales compila un programa más al subirla.** Three no recalcula el programa cuando solo cambian las normales, así que aparecía o no según el orden. Dale siempre normales (pasó con las luces de Navidad).
 - Las medidas de carga bailan hasta el doble según lo que haga el equipo: mira antes si hay algo compilando y alterna siempre las dos versiones.
 - Una altura construida sobre una celda que no es edificio es un techo bajo el que se pasa: `triangulation.test.ts` lo admite (la Catedral y el Sagrario).
+
+## Juego de la pantalla de carga · 050 (29 de diciembre de 2026)
+
+Detalle en [validación](specs/050-juego-de-carga/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- «¡Corre, Chiquito!» (`src/ui/minijuego/`), con el kit del usuario (`MalagaSprites.zip`, idéntico a `Malaga-Pixel-RPG.zip`). **Decisiones del usuario: la estética es la del menú (atardecer, azul noche, naranja, su logotipo y sus letras) y no puede haber parones.** **El protagonista es el Chiquito de `Chiquito-Original.png`** (decisión del usuario, sustituye al boquerón): suelta una frase al salir y cada 250 m, y su retrato cuenta los consejos.
+- `kit.png` es el atlas original y solo lo lee `python -I -X utf8 scripts/bake-minijuego.py`, que hornea `paseo.png` (mismos dibujos con los colores del menú) `chiquito.png` (41 de los 159 fotogramas de `chiquito-original.png`; si cambias `POSES` en el script, cambia `POSES` en `dibujo.ts`) y `horizonte.png` (la portada pixelada). No los retoques a mano. Las cajas de choque de los obstáculos salen de `paseo.json`; las de Chiquito están en `logica.ts`.
+- **Sin parones** (`src/core/calma.ts`): en la carga, `await calma()` antes de cualquier paso que bloquee (espera si se está jugando), `respira()` entre pasos cortos y `vacia(gl)` en vez de `gl.finish()`. Los shaders se piden con `pideProgramas` (`src/render/programas.ts`), nunca todos de golpe.
+- **Lienzos:** todo lienzo 2D que acabe en textura se crea con `getContext('2d', { willReadFrequently: true })`. Si lo pinta la GPU, espera a los shaders y para la página más de un segundo.
+- `navigator.getGamepads()` cuesta 0,2 s la primera vez: en la carga, solo tras `gamepadconnected`.
+- El mundo se pinta a un píxel por píxel del kit y se amplía por CSS un número entero de veces. Bocadillos y mandos usan las letras propias de `letras.ts` (solo mayúsculas; añade ahí el signo que falte): una fuente normal a ese tamaño sale rota. Marcador y cartel van en lienzos aparte, a resolución de pantalla, con las letras del menú incrustadas (`?inline`).
+- El botón del panel (HTML) es también la barra de carga. Pulsado a media carga llama a `apura()` y la carga termina sin esperar. La clase `cargando` de `#ui` oculta el HUD hasta entrar.
+- Corre en un worker con `OffscreenCanvas`. Récord en `callejero.paseo.v1`.
+- `screens.listo()` (lo espera `main.ts` antes de `game.start`) solo detiene la entrada si el jugador ha saltado. Espacio y la A del mando saltan: no los uses para salir de la carga (solo Intro, toque o Start).
+- Si cambias velocidad, salto u obstáculos, `tests/minijuego.test.ts` exige que un jugador automático siga pasando.
+- Tras tocar la carga: `npm run build` y `node scripts/minijuego-test.mjs [escritorio|corto|movil|tumbado|pequeno|sin-jugar]`. `escritorio` mide los parones (falla con más de 100 ms): lánzala sola.
