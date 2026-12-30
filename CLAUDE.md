@@ -2,10 +2,10 @@
 
 **Málaga Road es un juego solo de Málaga (decisión del usuario, 23-12-2026):** sin otras ciudades ni zonas de España, sin selector de mapa y sin zona personalizada. Todo lo que se añada trata de Málaga. Ver «Solo Málaga» al final, que manda sobre cualquier otra sección (las de «Estado y pendientes» conservan el historial de cuando había más ciudades).
 
-Juego web de acción y conducción en mundo abierto por Málaga, con vista cenital que sigue al coche por defecto y cámaras aérea y a pie de calle opcionales (tecla C). Las calles y los edificios son los reales. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
+Juego web de conducción en mundo abierto por Málaga, con la cámara detrás del coche por defecto y cámaras cenital, aérea y de cabina opcionales (tecla C). Las calles y los edificios son los reales. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
 
 ## Decisiones del usuario (no cambiar sin preguntar)
-- **Violencia permitida (decisión del usuario, 2026-11-29, sustituye a la antigua regla «sin violencia»).** Se dispara hacia delante con una tecla (J, X o clic), a pie o desde el coche. Hay armas, sangre, muertes y explosiones, siempre en estilo cenital sencillo. Sigue habiendo infracciones de tráfico y detención; con 2 o más estrellas la policía dispara. Los peatones que no reciben daño siguen esquivando y, si los atropellas sin matarlos, se caen y se levantan.
+- **Sin armas ni violencia (decisión del usuario, 30-12-2026, sustituye a «violencia permitida»).** El juego va de conducción libre y de trabajos al volante (taxi; en el futuro, autobús y llevar pasajeros tipo VTC). No hay disparos, muertes, sangre, explosiones, enemigos armados ni trabajos delictivos. Se mantienen las infracciones, las estrellas y la detención; los peatones esquivan y, si los atropellas, se caen y se levantan. Ver «Sin armas · 051».
 - **Edificios como los reales y muy bien hechos (decisión del usuario, 23-12-2026).** Cada edificio se divide en sus cuerpos reales (patios, áticos, alturas distintas) y hay monumentos modelados. El detalle de fachada y de azotea se dibuja en el material. Los rótulos son inventados.
 - **Nunca subas el código fuente a GitHub (decisión del usuario, 23-12-2026).** Ni a `main`, ni a otra rama, ni a otro repositorio, aunque sea privado; tampoco lo propongas. «Sube a GitHub» significa publicar solo la web compilada (`dist/`) desde `.cache/github-pages-publish` con `git push origin HEAD:main`. No hagas nunca `git push` de `master` ni de ninguna rama local: el código se queda en el git de este ordenador.
 - Se lanza con `Jugar.bat`, que ejecuta npm install, fetch-assets y `vite --open` en el puerto 5173.
@@ -753,3 +753,46 @@ Detalle en [validación](specs/050-juego-de-carga/validation.md). **Manda sobre 
 - `screens.listo()` (lo espera `main.ts` antes de `game.start`) solo detiene la entrada si el jugador ha saltado. Espacio y la A del mando saltan: no los uses para salir de la carga (solo Intro, toque o Start).
 - Si cambias velocidad, salto u obstáculos, `tests/minijuego.test.ts` exige que un jugador automático siga pasando.
 - Tras tocar la carga: `npm run build` y `node scripts/minijuego-test.mjs [escritorio|corto|movil|tumbado|pequeno|sin-jugar]`. `escritorio` mide los parones (falla con más de 100 ms): lánzala sola.
+
+## Sin armas · 051 (30 de diciembre de 2026)
+
+Decisión del usuario: fuera disparos y armas; el juego es conducción libre y trabajos al volante. Detalle en [validación](specs/051-sin-armas/validation.md). **Manda sobre lo anterior** cuando se contradigan: las secciones antiguas que hablan de armas, policía armada, coberturas, emergencias o golpes describen código que ya no existe.
+
+- Borrados: `Weapons.ts`, `ballistics.ts`, `Enemies.ts`, `Emergencias.ts` (ambulancias y bomberos de ambiente), `guns.ts` y `cobertura.ts`.
+- `Jobs.ts` conserva solo `DueloJob`; `StreetEvents` solo ofrece duelos. Sin atracos ni golpe.
+- El jugador no tiene salud: solo el coche se daña (a 0 queda averiado y sale un aviso). No existen los eventos `shot`, `explosion`, `ammo`, `wasted`, `pedKilled` ni `hit`, ni los controles de apuntar y disparar.
+- Siguen: policía (persecución, controles, agentes a pie que detienen), robo de coches, negocios, garaje, duelos y carreras.
+- `motions.glb` aún trae los clips de apuntar y morir, sin usar: `bake-motions.mjs` no se ha tocado.
+- Los trabajos nuevos (autobús, VTC) implementan `Mission` y arrancan con `missions.begin()`, como el taxi.
+
+## Autobús y VTC · 052 (30 de diciembre de 2026)
+
+Detalle en [validación](specs/052-autobus-y-vtc/validation.md).
+
+- `gameplay/Pasajeros.ts`: `AutobusMission` (6 paradas sobre `city.busStops`; se arranca en el encargo `autobus` o con V dentro de un autobús) y `VtcMission` (turismos y SUV de hasta 2000 kg, `sirveVtc`; V o el teléfono; viajes sin fin hasta abandonar).
+- `gameplay/comodidad.ts` (puro): confort 0-100 por aceleraciones de más de 7 m/s², golpes y estrellas de policía; de él salen la valoración y la propina.
+- Los detalles (viajeros, confort) van en `status.extra`: el HUD discreto no lo pinta, se ve en el mapa.
+- El encargo `autobus` se coloca el último en `placeGivers` para no mover los demás.
+- Prueba: `node scripts/trabajos-test.mjs` (línea entera y dos viajes; puerto 5188).
+
+## Vista por defecto y carga (30 de diciembre de 2026)
+
+- **Decisión del usuario:** la cámara por defecto va detrás del coche (`CameraRig.mode` 2; `settings.look` 4 la aplica una vez a las partidas antiguas). Sustituye a la cenital. En scripts que necesiten la cenital, `game.rig.mode = 1`.
+- En la carga, el botón lleva un aro girando (`.enter .gira`, `ui/carga.css`); el play solo sale cuando ya se puede entrar.
+
+## Nada sobre la calzada · 053 (30 de diciembre de 2026)
+
+Detalle en [validación](specs/053-nada-sobre-la-calzada/validation.md).
+
+- La losa de un túnel (`tapas`) se recorta contra los tableros (`puentesDe` en `tuneles.ts`). Las calles de tierra que pisan un tablero a su altura son calzada en él, sin acera, bordillo ni barandilla (`aRas` en `tableros.ts`). La calzada de un puente que descansa en tierra no es talud (`rasPuente` en `buildCity.ts`). Pistas y parques no se dibujan sobre asfalto (`campos.ts`).
+- `suelo-test.mjs` mira además todo lo que quede entre 6 cm y 2 m sobre cualquier calzada, puentes incluidos (`asoma`). Referencia: 578 puntos en 191 sitios; no debe subir.
+- Muros de tableros y zanjas no cruzan calles de tierra (`enCarril`); un monumento o tapia que roza un carril se aparta (`apartador` en `pasajes.ts`), no se parte.
+- **Diagnóstico en `suelo-test`:** construye en workers y `process.exit` se come sus `console.log`; para depurar, escribe a fichero.
+
+## Coches y volver a la calle · 054 (30 de diciembre de 2026)
+
+Detalle en [validación](specs/054-coches-calzada-y-recuperar/validation.md).
+
+- **Sin tapas de alcantarilla** en el asfalto (petición del usuario: no estaban en sitios reales). No volver a ponerlas al azar.
+- Tecla X (mando, botón X): `Game.recolocaCoche()` deja el coche parado en el carril más cercano.
+- Intermitentes: tira ahumada bajo el piloto (`indicator` en `bodywork.ts`).
