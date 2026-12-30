@@ -796,3 +796,27 @@ Detalle en [validación](specs/054-coches-calzada-y-recuperar/validation.md).
 - **Sin tapas de alcantarilla** en el asfalto (petición del usuario: no estaban en sitios reales). No volver a ponerlas al azar.
 - Tecla X (mando, botón X): `Game.recolocaCoche()` deja el coche parado en el carril más cercano.
 - Intermitentes: tira ahumada bajo el piloto (`indicator` en `bodywork.ts`).
+
+## Relieve, túneles y muros · 055 (30 de diciembre de 2026)
+
+Detalle en [validación](specs/055-relieve-y-tuneles/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- `scripts/nivelado.py` (lo llama `bake-relieve.py` al final): repaso de la pendiente de los carriles cada 2 m. No mueve estribos, bocas ni terreno sobre túneles, ni sube el suelo hacia un puente (`tableros`); cada sitio se cambia solo si mejora un 30 %.
+- Referencia de `suelo-test.mjs`: **321 puntos en 142 sitios**; no debe subir. 100 son paredes de obra en el carril, que antes la prueba no miraba; el resto, 221 (antes 578).
+- **Un muro de cauce no puede pasar por encima de un puente:** usa `topeMuro` (`puentes.ts`) y no pongas pretil donde `P.en` diga que hay tablero. En Tetuán y en los arroyos cruzaban la calzada. 17 son un falso aviso: la marquesina del aeropuerto en 36.67651, −4.48994.
+- **La losa de un túnel no tiene altura fija:** `Puentes.grueso` la baja hasta 2,6 m donde hay poca tierra. No uses `LIBRE_TUNEL` para saber dónde está el techo: usa `Puentes.techo`.
+- `tuneles.py`: `gemelas` iguala las rampas de las dos calzadas de una avenida, y la calle que se separa dentro de una zanja sale por su propia rampa (`orden` 2).
+- `puentes.py`, `sitio`: la rampa de un puente se estrecha si pisa los carriles de la calle de al lado.
+- **Dos túneles que se cruzan chocan en la misma planta física:** `ajeno` (`tuneles.ts`) quita el choque de los muros del otro. Sin eso había muros invisibles en el túnel de la Alcazaba.
+- Un `tunnel=building_passage` se abre en el edificio por largo que sea (`pasajes.ts`).
+- Tras cambiar el relieve, siempre `node scripts/bake-lejos.mjs`.
+
+## Optimización y mejoras · 056 (30 de diciembre de 2026)
+
+Detalle en [validación](specs/056-optimizacion/validation.md). Desarrolla `optimiza.md` por fases.
+
+- Pintura (`car-body-v9`): la luz por encima de 0,85 se comprime; sin eso el capó blanco se quemaba.
+- `aforoSitio` (`ai/caracter.ts`): ocupación de terrazas, bancos y paradas por hora y lluvia.
+- VTC: `viajeDe` elige el tipo de viaje (normal, prisa, delicado, recado). En las pruebas, `m.proximo` lo fija.
+- Sin cumplir: p99 del Centro (50 ms a resolución fija) y 0 s parado en los relevos (10 s). Lo siguiente: agrupar los 741 grupos instanciados pequeños del Centro.
+- **Antes de medir rendimiento, mira que no haya otra cosa usando la CPU:** con otro proyecto compilando, una zona tarda cinco veces más, caducan las pruebas y el relevo no llega a tiempo.
