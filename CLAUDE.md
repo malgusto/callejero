@@ -43,7 +43,8 @@ Vite 8 + TypeScript 7 (sin `.js` en `src/`), Three.js 0.187, `@dimforge/rapier2d
 | `node scripts/cpuprof.mjs [zona] [--secs=6] [--wait=0]` | perfil de CPU de DevTools: funciones con más tiempo propio |
 | `node scripts/handling.mjs [modelo…]` | banco de pruebas de manejo con el `Vehicle.step` real en un mundo vacío: 0-100, frenada, giro, respuesta, eslalon de teclado, frenar en curva, freno de mano y subida de bordillo a 40 km/h (`curb40`: velocidad perdida, rebote, cabeceo). `--trace` añade la traza de frenar en curva |
 | `node scripts/arranque.mjs [barrio] [--dist=dist] [--mbps=100] [--visitas=2] [--pesos] [--faltan]` | carga de la web **compilada** como la vive un jugador: segundos hasta jugar, MB, fases y shaders que no se adelantaron. La segunda visita usa la ciudad guardada |
-| `node scripts/construccion.mjs`, `node scripts/shaders.mjs` | tiempo por fase de `buildCity` y coste de compilar cada shader |
+| `node scripts/construccion.mjs [barrio…] [--ayudantes=2]`, `node scripts/shaders.mjs` | tiempo por fase de `buildCity` y su huella (con `--ayudantes`, la construcción repartida tiene que dar la misma) y coste de compilar cada shader |
+| `node scripts/borde-test.mjs` | peor caso del relevo: la zona siguiente no llega nunca y el coche sigue rodando por el terreno de fuera, sin frenar ni saltos de altura (puerto 5187). Capturas en `smoke-output/borde/` |
 | `node scripts/fachadas-shot.mjs [barrio] [--dist=] [--estilos=0,4,8] [--out=]` | fachadas de cerca, por estilo |
 | `python -I scripts/bake-piel.py`, `node scripts/bake-textures.mjs` | ladrillo, revoco y arenisca → `textures/piel.webp`; suelos en webp a 1024 y 512 |
 | `node scripts/fetch-assets.mjs [--force]` | descarga los assets CC0 a `public/assets` (caché en `.cache/downloads`) |
@@ -657,8 +658,8 @@ Primera fase de `plandesa.md`. Detalle en [validación](specs/039-pasajes/valida
 
 Detalle en [validación](specs/040-relevos-sin-paradas/validation.md). **Manda sobre lo anterior** cuando se contradigan.
 
-- El tiempo de `buildCity` manda en que el coche no se pare: tras añadir algo a la construcción, pasa `node scripts/continue-test.mjs malaga-huelin --from=3 --legs=4` y exige **0 s parado**. No unas con Clipper cosas de toda la zona si solo importa lo que toca otra (así costaban 30 s los arroyos).
-- `buildCityInWorker` reutiliza workers (`BUILD_WORKERS` = 2; con 3 se estorbaban): `buildCity` no puede dejar estado de módulo de una zona a otra (`reiniciaVidrios`).
+- El tiempo de `buildCity` manda en que el coche no se pare: tras añadir algo a la construcción, pasa `node scripts/continue-test.mjs malaga-huelin --from=3 --legs=4` y exige **0 s parado** (se cumple desde 057). No unas con Clipper cosas de toda la zona si solo importa lo que toca otra (así costaban 30 s los arroyos).
+- `buildCityInWorker` reutiliza workers (cuántos, en 057): `buildCity` no puede dejar estado de módulo de una zona a otra (`reiniciaVidrios`).
 - `Continuation.plan()` decide qué zonas se tienen construidas (`KEEP_BUILT` = 3); `g.jobBudget` sube a 14 ms con el borde cerca.
 
 ## Aeropuerto y Baños del Carmen · 041 (26 de diciembre de 2026)
@@ -818,5 +819,18 @@ Detalle en [validación](specs/056-optimizacion/validation.md). Desarrolla `opti
 - Pintura (`car-body-v9`): la luz por encima de 0,85 se comprime; sin eso el capó blanco se quemaba.
 - `aforoSitio` (`ai/caracter.ts`): ocupación de terrazas, bancos y paradas por hora y lluvia.
 - VTC: `viajeDe` elige el tipo de viaje (normal, prisa, delicado, recado). En las pruebas, `m.proximo` lo fija.
-- Sin cumplir: p99 del Centro (50 ms a resolución fija) y 0 s parado en los relevos (10 s). Lo siguiente: agrupar los 741 grupos instanciados pequeños del Centro.
+- Sin cumplir: p99 del Centro (50 ms a resolución fija). Los relevos ya no paran el coche (057). Lo siguiente: agrupar los 741 grupos instanciados pequeños del Centro.
 - **Antes de medir rendimiento, mira que no haya otra cosa usando la CPU:** con otro proyecto compilando, una zona tarda cinco veces más, caducan las pruebas y el relevo no llega a tiempo.
+
+## Relevos sin frenazo y pausa · 057 (30 de diciembre de 2026)
+
+Petición del usuario: que el coche no se frene nunca al cargar la zona siguiente y que no se note. Detalle en [validación](specs/057-relevos-sin-frenazo/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- **Construcción repartida:** una zona la hacen un worker principal (edificios y lo demás) y dos ayudantes (`AYUDANTES` en `zoneLoader.ts`) que pavimentan filas de teselas (`pavimenta` y `buildCityRepartida` en `buildCity.ts`). El resultado es **idéntico** al de `buildCity`: tras tocar la construcción, `construccion.mjs --ayudantes=2` debe dar la misma huella. Lo que haga `pavimentaFila` no puede depender de otra fila ni de los edificios.
+- `clipperFix.ts` cambia además la lista de líneas de barrido de Clipper por un montículo: mismo resultado, más rápido.
+- **Qué zona se pide** (`game/previsto.ts`): la que toca siguiendo el GPS o la calle por la que se va (`plano.adelante`, 2,6 km), no la recta.
+- **El borde no frena ni choca** por los lados donde sigue Málaga (`ladosAbiertos`, `limitesCalle` en `borde.ts`): si la zona no ha llegado, se rueda por el terreno de fuera (hasta 812 m; `MARGEN` 892 en `relieve.ts`, que solo se cambia de 16 en 16 m, `B1` 384 en `montes.ts`). Ahí hay menos detalle: es la red de seguridad, no lo normal. No vuelvas a poner la pared ni un aviso de carga.
+- **El fotograma del relevo no sube nada a la GPU:** `Game.prepareWorld` pide los shaders (`pideShaders`), sube texturas propias (`texturasPropias`) y toda la geometría; `PreparedWorld.entera` dice si ha terminado y `Continuation` la espera mientras queden más de `ESPERA` (180 m). Una capa nueva cuyas texturas no cuelguen de un material de `CityRenderer.materials` daría un tirón ahí.
+- Lo que solo existe en un sitio (vidrios del cubo, luces de Larios) lleva una muestra en `muestrario` (`motor.ts`) para que su shader se compile en la carga.
+- **Trabajo por fotogramas:** `pumpJobs` solo puede cortar en un `yield`. Un paso no debe pasar de unos 15 ms: nada de bucles sobre toda la zona sin ceder. Descartar una zona preparada también va por fotogramas (`discardWorld`).
+- La pausa no cambia de modo (decisión del usuario): «Volver al juego» y nada de conducción libre; ese modo se elige en el menú principal.
