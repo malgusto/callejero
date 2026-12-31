@@ -834,3 +834,16 @@ Petición del usuario: que el coche no se frene nunca al cargar la zona siguient
 - Lo que solo existe en un sitio (vidrios del cubo, luces de Larios) lleva una muestra en `muestrario` (`motor.ts`) para que su shader se compile en la carga.
 - **Trabajo por fotogramas:** `pumpJobs` solo puede cortar en un `yield`. Un paso no debe pasar de unos 15 ms: nada de bucles sobre toda la zona sin ceder. Descartar una zona preparada también va por fotogramas (`discardWorld`).
 - La pausa no cambia de modo (decisión del usuario): «Volver al juego» y nada de conducción libre; ese modo se elige en el menú principal.
+
+## Echeverría, relevo sin salto y fin de la precarga · 058 (31 de diciembre de 2026)
+
+Detalle en [validación](specs/058-echeverria-y-relevo-fino/validation.md). **Manda sobre lo anterior** cuando se contradigan.
+
+- **Echeverría de El Palo:** `build/echeverria.ts` decide qué cuerpos son del barrio y su color; estilo de fachada 13 (variante 0, petos verdes; 1, ocres) en `relief.ts` y `materials.ts`: el color del peto está en los dos (`petoDe` y `peto` del GLSL). `plazas/echeverria.ts` levanta los niveles: acera, parterres en talud con rampas y peldaños, y explanada a la cota de los portales.
+- Un paño ciego de Echeverría va con `bays = 0`: el shader no pinta huecos y conserva el ladrillo. Acabado de monumento 206: ladrillo crema.
+- `Obra.tarima` admite `cotas` absolutas (arriba y abajo). Lo que se ponga en una esquina no puede cortar la red peatonal: `SITIO=Nombre npx vitest run plazas` lo dice en 7 s.
+- **Relevo:** `Game.estrena` dibuja un triángulo de cada malla nueva fuera de la vista. Three crea un estado de dibujo por malla y shader, y hacerlo de golpe para unas 600 era el salto que quedaba. Lo que `swapWorld` necesite calcular se hace antes, en un generador (`arma`, `rejillas`, `prepara`, `calienta`).
+- **Pasos cortos:** al añadir trabajo a la preparación, cede (`yield`) entre piezas. No uses `Object3D.clear()` con miles de hijos ni `samplePolyline` en bucle sobre una línea larga (vuelve a empezar en cada punto: usa `recorre` de `walkGraph.ts`).
+- Una malla pesada de una zona se parte por celdas (`trocea` en `CityRenderer.ts`): la de los puentes subía 28 MB en un fotograma.
+- Un pase que dibuje mallas propias, y no un rectángulo de pantalla, se compila aparte en `Renderer.compileScene`: la variante del shader depende de la geometría.
+- **Carga:** «Salir a la calle» solo sale con todo cargado (`screens.listo`). A media carga, si se está jugando, el botón dice «Terminar la carga». Lo vigila `minijuego-test.mjs` (`--dist=` permite comparar con otra web compilada).
