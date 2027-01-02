@@ -1,5 +1,11 @@
 # CLAUDE.md — Málaga Road
 
+## Derrape e impulso · 060
+
+El freno de mano carga el impulso al deslizar sobre asfalto. Al completar la barra naranja, suelta el freno y acelera. La barra azul muestra la reserva de los 0,9 segundos de impulso. El HUD lee `DriftBoost.reserve` y la estela interpola posiciones entre fotogramas para mantener la continuidad.
+
+La cámara de calle se inclina con el deslizamiento lateral y abre el campo de visión durante el impulso. El ajuste de movimiento reducido desactiva ambos efectos. Pruebas y detalles en [specs/060-derrape](specs/060-derrape/tasks.md).
+
 **Málaga Road es un juego solo de Málaga (decisión del usuario, 23-12-2026):** sin otras ciudades ni zonas de España, sin selector de mapa y sin zona personalizada. Todo lo que se añada trata de Málaga. Ver «Solo Málaga» al final, que manda sobre cualquier otra sección (las de «Estado y pendientes» conservan el historial de cuando había más ciudades).
 
 Juego web de conducción en mundo abierto por Málaga, con la cámara detrás del coche por defecto y cámaras cenital, aérea y de cabina opcionales (tecla C). Las calles y los edificios son los reales. Es un juego original: toma el género de los clásicos de los 90, pero sin copiar nombres, arte, textos ni interfaz de ningún juego existente. Todo el texto visible va en **español**.
